@@ -1,0 +1,21 @@
+{
+  "name": "screenlingo",
+  "version-semver": "0.1.0",
+  "description": "Live offline on-screen translator",
+  "dependencies": [
+    "leptonica",
+    "tesseract"
+  ],
+  "features": {
+    "tests": {
+      "description": "Build the unit and integration tests",
+      "dependencies": [
+        "gtest"
+      ]
+    }
+  },
+  "overrides": [
+    { "name": "leptonica", "version": "1.87.0" },
+    { "name": "gtest", "version": "1.18.0" }
+  ]
+}
