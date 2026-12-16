@@ -4,6 +4,10 @@ A live on-screen translator that runs fully offline. It watches the active
 window, finds text in a foreign language and shows the translation in a small
 translucent chip under that text.
 
+| Original | With ScreenLingo, hovering over the paragraph |
+|---|---|
+| ![German Wikipedia article on Schloss Neuschwanstein](docs/images/screenlingo-original.png) | ![The same article with an English translation chip under the hovered paragraph](docs/images/screenlingo-translated.png) |
+
 Captured pixels and recognized text stay in memory and are never written to
 disk. The only network access is the one-time model download in
 `scripts/setup_models.cmake`, where every file is checked against a pinned SHA-256.
