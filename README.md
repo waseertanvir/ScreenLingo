@@ -273,3 +273,10 @@ ports/          vcpkg overlay ports
 models/         pinned model URLs and checksums
 scripts/        model setup and measurement
 ```
+
+## License
+
+Copyright (C) 2026 Tanvir Waseer
+
+ScreenLingo is free software, licensed under the GNU General Public
+License v3.0. See [LICENSE](LICENSE) for the full text.
