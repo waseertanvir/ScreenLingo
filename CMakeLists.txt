@@ -16,6 +16,8 @@ include(cmake/ClangTidy.cmake)
 
 find_package(Leptonica CONFIG REQUIRED)
 find_package(Tesseract CONFIG REQUIRED)
+find_package(unofficial-cld3 CONFIG REQUIRED)
+find_package(unofficial-bergamot-translator CONFIG REQUIRED)
 
 add_subdirectory(src)
 

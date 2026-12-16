@@ -18,6 +18,9 @@ struct PixDeleter {
 using PixHandle = std::unique_ptr<Pix, PixDeleter>;
 
 PixHandle readPix(const std::filesystem::path& path) {
+    // Leptonica prints informational notes about format conversions; errors
+    // surface as the exception below instead.
+    setMsgSeverity(L_SEVERITY_ERROR);
     PixHandle pix{pixRead(path.string().c_str())};
     if (!pix) {
         throw std::runtime_error("cannot read image " + path.string());

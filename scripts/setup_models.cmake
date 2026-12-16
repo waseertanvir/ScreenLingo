@@ -1,12 +1,14 @@
-# Downloads the OCR models listed in models/models.lock.json and verifies each
-# one against its pinned SHA-256. This is the only part of ScreenLingo that
-# touches the network; the application itself never does.
+# Downloads the models listed in models/models.lock.json and verifies each one
+# against its pinned SHA-256. This is the only part of ScreenLingo that touches
+# the network; the application itself never does.
 #
 # Usage:
-#   cmake -DMODELS_DIR=<dir> [-DONLY=Latin;Cyrillic] -P scripts/setup_models.cmake
+#   cmake -DMODELS_DIR=<dir> [-DONLY=Latin;de;fr] -P scripts/setup_models.cmake
 #
 # MODELS_DIR defaults to the per-user data directory. ONLY limits the download
-# to the named scripts; the script detector (osd) is always included.
+# to the named groups: OCR script names (Latin, Cyrillic, ...) and source
+# language codes for translation (de, fr, ...). The script detector is always
+# included.
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -24,13 +26,8 @@ function(default_models_dir out_var)
   endif()
 endfunction()
 
-function(is_requested path out_var)
-  if(NOT DEFINED ONLY OR path STREQUAL "osd.traineddata")
-    set(${out_var} TRUE PARENT_SCOPE)
-    return()
-  endif()
-  get_filename_component(script_name "${path}" NAME_WE)
-  if(script_name IN_LIST ONLY)
+function(is_requested group out_var)
+  if(NOT DEFINED ONLY OR group STREQUAL "always" OR group IN_LIST ONLY)
     set(${out_var} TRUE PARENT_SCOPE)
   else()
     set(${out_var} FALSE PARENT_SCOPE)
@@ -71,16 +68,19 @@ function(download_verified url destination expected_sha256)
   file(RENAME "${partial}" "${destination}")
 endfunction()
 
-function(install_tesseract_models lock_json models_dir)
-  string(JSON base_url GET "${lock_json}" tesseract baseUrl)
-  string(JSON file_count LENGTH "${lock_json}" tesseract files)
+function(install_models lock_json models_dir)
+  string(JSON file_count LENGTH "${lock_json}" files)
   math(EXPR last_index "${file_count} - 1")
   foreach(index RANGE ${last_index})
-    string(JSON path GET "${lock_json}" tesseract files ${index} path)
-    string(JSON sha256 GET "${lock_json}" tesseract files ${index} sha256)
-    is_requested("${path}" requested)
+    string(JSON group GET "${lock_json}" files ${index} group)
+    is_requested("${group}" requested)
     if(requested)
-      download_verified("${base_url}${path}" "${models_dir}/tesseract/${path}" "${sha256}")
+      string(JSON source GET "${lock_json}" files ${index} source)
+      string(JSON base_url GET "${lock_json}" sources ${source} baseUrl)
+      string(JSON path GET "${lock_json}" files ${index} path)
+      string(JSON install_as GET "${lock_json}" files ${index} installAs)
+      string(JSON sha256 GET "${lock_json}" files ${index} sha256)
+      download_verified("${base_url}${path}" "${models_dir}/${install_as}" "${sha256}")
     endif()
   endforeach()
 endfunction()
@@ -89,5 +89,5 @@ if(NOT DEFINED MODELS_DIR)
   default_models_dir(MODELS_DIR)
 endif()
 file(READ "${LOCK_FILE}" lock_json)
-install_tesseract_models("${lock_json}" "${MODELS_DIR}")
+install_models("${lock_json}" "${MODELS_DIR}")
 message(STATUS "models installed in ${MODELS_DIR}")

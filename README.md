@@ -25,7 +25,11 @@ export VCPKG_ROOT=~/vcpkg          # add this to your shell profile
 
 C++20, CMake 3.25 or newer and GCC 13 or newer (or Clang 17 or newer) are required.
 vcpkg builds every dependency from the versions pinned in `vcpkg.json` and
-`vcpkg-configuration.json` on the first configure.
+`vcpkg-configuration.json` on the first configure. The first build compiles
+Marian (the translation engine) and protobuf and takes several minutes.
+
+To keep vcpkg's downloads and binary cache somewhere specific, also set
+`VCPKG_DEFAULT_BINARY_CACHE` and `X_VCPKG_REGISTRIES_CACHE`.
 
 ## Dependencies
 
@@ -33,18 +37,52 @@ vcpkg builds every dependency from the versions pinned in `vcpkg.json` and
 |---|---|---|
 | Tesseract | 5.5.3 | OCR. Built from `ports/tesseract` without curl and libarchive, so no network code is linked. |
 | Leptonica | 1.87.0 | Tesseract's image library; also decodes image files for the CLI. |
+| CLD3 | 3.0.14 | Language detection (brings protobuf 6.33). |
+| bergamot-translator | main @ 9271618 (2024-05-12) | Offline translation, the engine Firefox uses. Built from `ports/bergamot-translator`, see below. |
 | GoogleTest | 1.18.0 | Tests only (`tests` manifest feature). |
+
+### How bergamot-translator is built
+
+bergamot has no install rules and fetches its dependencies (Marian, intgemm,
+SentencePiece, ssplit) as git submodules. The overlay port downloads each one at
+the commit the pinned bergamot revision records and verifies it by SHA-512. It
+is built:
+
+- without BLAS (`USE_WASM_COMPATIBLE_SOURCE`), using intgemm for the 8-bit
+  matrix maths and a small built-in fallback for the rest;
+- for a portable CPU baseline (`x86-64-v2`); intgemm still picks AVX2 or
+  AVX-512 kernels at run time;
+- release only, because unoptimized Marian is too slow to use, so Debug
+  builds link the release libraries.
+
+SentencePiece inside bergamot carries its own copy of protobuf, which clashes
+with the one CLD3 links. ScreenLingo therefore loads translation through
+`libscreenlingo_bergamot.so`, a shared library that hides every symbol except
+`makeTranslator()`.
 
 ## Models
 
 ```sh
-cmake -DMODELS_DIR=build/models -P scripts/setup_models.cmake          # all scripts, about 340 MB
-cmake -DMODELS_DIR=build/models -DONLY=Latin -P scripts/setup_models.cmake   # just Latin, about 100 MB
+cmake -DMODELS_DIR=build/models -P scripts/setup_models.cmake                 # everything, about 2.2 GB
+cmake -DMODELS_DIR=build/models "-DONLY=Latin;de;fr;es" -P scripts/setup_models.cmake
 ```
+
+`ONLY` takes OCR script names (`Latin`, `Cyrillic`, `HanS`, ...) and source
+language codes for translation (`de`, `fr`, `ja`, `zh-Hans`, ...). The script
+detector is always included.
+
+| Kind | Source | Size |
+|---|---|---|
+| OCR | `tessdata_fast` tag 4.1.0, one model per script | 340 MB for all 37 scripts |
+| Translation | Firefox Translations models from Mozilla's Remote Settings, the versions Firefox desktop release uses | 56 languages into English, 1.8 GB in all, 20–70 MB each |
 
 Without `MODELS_DIR` the models go to `~/.local/share/screenlingo/models`
 (Linux), which is also where the programs look by default. Running the script
 again only downloads files that are missing or fail their checksum.
+
+`models/models.lock.json` pins every file's URL, size and SHA-256. Mozilla's
+older GitHub model repository was archived and its Git LFS files deleted, so the
+Remote Settings CDN, whose attachment URLs are immutable, is the source now.
 
 ## Milestone 1: OCR command-line tool
 
@@ -76,6 +114,51 @@ lines at wide word gaps, so `src/core/text_layout.cpp` rebuilds the layout:
 fragments on one row with no more than a word gap become a line, and closely
 stacked lines with similar font size that overlap horizontally become a block.
 
+## Milestone 2: language detection and offline translation
+
+The CLI now detects each block's language with CLD3 and translates foreign
+blocks with bergamot into the target language, which defaults to the system
+language (`--target` overrides it).
+
+```sh
+cmake -DMODELS_DIR=build/models "-DONLY=Latin;de;fr;es" -P scripts/setup_models.cmake
+./build/release/src/screenlingo-cli --models build/models screen.png
+```
+
+```
+block 1  x=42 y=37 w=840 h=60  confidence=96  language=de
+  Die Übersetzung läuft vollständig lokal auf diesem Rechner.
+  Bitte speichern Sie Ihre Änderungen, bevor Sie das Fenster schließen.
+  => The translation runs completely locally on this computer. Please save your changes before closing the window.
+
+block 2  x=42 y=179 w=630 h=26  confidence=97  language=fr
+  Les paramètres de confidentialité ont été mis à jour.
+  => The privacy settings have been updated.
+
+block 3  x=40 y=281 w=517 h=24  confidence=96  language=en, already in target language
+  This sentence is already written in English.
+
+block 4  x=701 y=361 w=205 h=19  confidence=96  language=es
+  Guardar cambios
+  => Save changes
+```
+
+How blocks are handled (`src/core/block_translator.cpp`):
+
+- Wrapped lines are joined before detection and translation, since screen
+  text breaks where the layout ends rather than where sentences end.
+- Detections below 70% probability are treated as unknown; short labels give
+  weak signals.
+- Blocks already in the target language, or in a language on the never
+  translate list, are left alone; a language with no installed model is
+  reported as such.
+- All blocks of one language are translated in a single batch.
+
+Measured on the 1200x420 test image above (Release, Ryzen 7 9700F): 0.56 s and
+728 MB peak memory. The memory is the Latin OCR model (about 270 MB) plus three
+translation models loaded at once; keeping only recently used models loaded
+comes with the change detection milestone.
+
 ## Building, testing and linting
 
 | Preset | What it does |
@@ -90,8 +173,12 @@ cmake --preset lint && cmake --build --preset lint
 clang-format --dry-run --Werror $(git ls-files '*.cpp' '*.h')
 ```
 
-OCR integration tests use the models in `build/models` (or
-`SCREENLINGO_MODELS_DIR`) and are skipped if the Latin model is missing.
+OCR and translation integration tests use the models in `build/models` (or
+`SCREENLINGO_MODELS_DIR`) and are skipped if the Latin OCR model or the German
+translation model is missing.
+
+`scripts/dev_build.sh`, `scripts/dev_test.sh` and `scripts/dev_lint.sh` wrap
+these commands and print only diagnostics.
 
 ## Measuring performance
 
@@ -102,7 +189,7 @@ CPU use and its resident, peak and proportional memory.
 
 ```
 src/core/       pipeline types and logic; no OS or third-party headers
-src/engines/    third-party engines behind core interfaces (tesseract/, leptonica/)
+src/engines/    third-party engines behind core interfaces (tesseract/, leptonica/, cld3/, bergamot/)
 src/platform/   OS-specific code (linux/ so far)
 src/cli/        the command-line tool
 tests/          GoogleTest suites and fixture images

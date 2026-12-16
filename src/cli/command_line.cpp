@@ -1,6 +1,7 @@
 #include "cli/command_line.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace screenlingo::cli {
 
@@ -45,6 +46,8 @@ void applyOption(Options& options, std::string_view option, ArgumentReader& read
         options.modelDirectory = reader.valueFor(option);
     } else if (option == "--ocr-model") {
         options.ocrModel = reader.valueFor(option);
+    } else if (option == "--target") {
+        options.targetLanguage = reader.valueFor(option);
     } else {
         throw UsageError("unknown option " + std::string{option});
     }
@@ -58,10 +61,9 @@ bool wantsHelp(std::span<const std::string_view> arguments) {
     });
 }
 
-Options parseCommandLine(std::span<const std::string_view> arguments,
-                         const std::filesystem::path& defaultModelDirectory) {
-    Options options;
-    options.modelDirectory = defaultModelDirectory;
+Options parseCommandLine(std::span<const std::string_view> arguments, Options defaults) {
+    Options options = std::move(defaults);
+    options.image.clear();
     ArgumentReader reader{arguments};
     while (reader.hasMore()) {
         const auto argument = reader.next();
@@ -80,11 +82,13 @@ Options parseCommandLine(std::span<const std::string_view> arguments,
 std::string usage() {
     return "usage: screenlingo-cli [options] IMAGE\n"
            "\n"
-           "Recognizes the text in IMAGE and prints each text block with its bounding box.\n"
+           "Recognizes the text in IMAGE and prints each text block with its bounding box,\n"
+           "its language and, for foreign text, its translation.\n"
            "\n"
            "options:\n"
            "  --models DIR       model directory (default: the per-user data directory)\n"
            "  --ocr-model NAME   Tesseract model to use (default: script/Latin)\n"
+           "  --target LANG      language to translate into (default: the system language)\n"
            "  -h, --help         show this help\n";
 }
 

@@ -10,7 +10,10 @@ namespace {
 const std::filesystem::path kDefaultModels{"/default/models"};
 
 Options parse(const std::vector<std::string_view>& arguments) {
-    return parseCommandLine(arguments, kDefaultModels);
+    Options defaults;
+    defaults.modelDirectory = kDefaultModels;
+    defaults.targetLanguage = "de";
+    return parseCommandLine(arguments, defaults);
 }
 
 TEST(CommandLineTest, UsesDefaultsWhenOnlyAnImageIsGiven) {
@@ -19,14 +22,17 @@ TEST(CommandLineTest, UsesDefaultsWhenOnlyAnImageIsGiven) {
     EXPECT_EQ(options.image, "page.png");
     EXPECT_EQ(options.modelDirectory, kDefaultModels);
     EXPECT_EQ(options.ocrModel, "script/Latin");
+    EXPECT_EQ(options.targetLanguage, "de");
 }
 
 TEST(CommandLineTest, AcceptsOptionsBeforeOrAfterTheImage) {
-    const auto options = parse({"--models", "/m", "page.png", "--ocr-model", "script/Greek"});
+    const auto options =
+        parse({"--models", "/m", "page.png", "--ocr-model", "script/Greek", "--target", "fr"});
 
     EXPECT_EQ(options.image, "page.png");
     EXPECT_EQ(options.modelDirectory, "/m");
     EXPECT_EQ(options.ocrModel, "script/Greek");
+    EXPECT_EQ(options.targetLanguage, "fr");
 }
 
 TEST(CommandLineTest, RejectsMissingImage) {

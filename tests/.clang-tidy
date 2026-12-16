@@ -1,9 +1,17 @@
 ---
 InheritParentConfig: true
+# gtest macros and fixtures trip several guideline checks by design: fixtures
+# share state through protected members, and ASSERT_TRUE(x.has_value()) guards
+# optional access in a way the analyzer cannot see.
 Checks: >
   -cppcoreguidelines-avoid-non-const-global-variables,
   -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -misc-non-private-member-variables-in-classes,
+  -bugprone-unchecked-optional-access,
   -cert-err58-cpp,
   -readability-function-cognitive-complexity,
   -readability-function-size
+CheckOptions:
+  readability-identifier-naming.ProtectedMemberSuffix: ''
 ...

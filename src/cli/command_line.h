@@ -12,6 +12,7 @@ struct Options {
     std::filesystem::path image;
     std::filesystem::path modelDirectory;
     std::string ocrModel = "script/Latin";
+    std::string targetLanguage = "en";
 };
 
 class UsageError : public std::runtime_error {
@@ -21,8 +22,9 @@ public:
 
 [[nodiscard]] bool wantsHelp(std::span<const std::string_view> arguments);
 
+// Options not given on the command line keep their value from defaults.
 [[nodiscard]] Options parseCommandLine(std::span<const std::string_view> arguments,
-                                       const std::filesystem::path& defaultModelDirectory);
+                                       Options defaults);
 
 [[nodiscard]] std::string usage();
 
