@@ -9,11 +9,6 @@
 
 namespace screenlingo {
 
-struct Point {
-    int x = 0;
-    int y = 0;
-};
-
 struct Size {
     int width = 0;
     int height = 0;
@@ -26,12 +21,12 @@ inline constexpr int kChipGap = 4;
 // when below would leave the screen, and keeps it horizontally on screen.
 [[nodiscard]] Rect placeChip(const Rect& textBlock, Size chipSize, const Rect& screen);
 
-// The index of the block whose rectangle is closest to the pointer, or nothing
-// when the pointer position is unknown or there are no blocks.
-[[nodiscard]] std::optional<std::size_t> nearestBlock(std::span<const TranslatedBlock> blocks,
-                                                      std::optional<Point> pointer);
+// The index of the block under the pointer, allowing a small margin so the
+// gaps between lines of a paragraph do not count as leaving it.
+[[nodiscard]] std::optional<std::size_t> blockUnder(std::span<const TranslatedBlock> blocks,
+                                                    Point pointer);
 
-// The blocks a chip is shown for: those that were actually translated.
+// The blocks a chip can be shown for: those that were actually translated.
 [[nodiscard]] std::vector<TranslatedBlock> blocksWithChips(std::span<const TranslatedBlock> blocks);
 
 }  // namespace screenlingo

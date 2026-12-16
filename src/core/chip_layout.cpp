@@ -2,22 +2,25 @@
 
 #include <algorithm>
 #include <iterator>
-#include <limits>
 
 namespace screenlingo {
 
 namespace {
+
+// Line spacing inside a paragraph is a few pixels; this keeps the pointer
+// "on" the block while it crosses those gaps or sits just at its edge.
+constexpr int kHoverMargin = 6;
 
 int clampedLeft(int preferredLeft, int width, const Rect& screen) {
     const int maximumLeft = std::max(screen.x, screen.right() - width);
     return std::clamp(preferredLeft, screen.x, maximumLeft);
 }
 
-// Squared distance from a point to the nearest point of a rectangle; zero inside.
-std::int64_t distanceSquared(const Rect& rect, Point point) {
-    const std::int64_t horizontal = std::max({rect.x - point.x, 0, point.x - rect.right()});
-    const std::int64_t vertical = std::max({rect.y - point.y, 0, point.y - rect.bottom()});
-    return (horizontal * horizontal) + (vertical * vertical);
+Rect grown(const Rect& rect, int margin) {
+    return Rect{.x = rect.x - margin,
+                .y = rect.y - margin,
+                .width = rect.width + (2 * margin),
+                .height = rect.height + (2 * margin)};
 }
 
 }  // namespace
@@ -33,21 +36,14 @@ Rect placeChip(const Rect& textBlock, Size chipSize, const Rect& screen) {
                 .height = chipSize.height};
 }
 
-std::optional<std::size_t> nearestBlock(std::span<const TranslatedBlock> blocks,
-                                        std::optional<Point> pointer) {
-    if (!pointer || blocks.empty()) {
+std::optional<std::size_t> blockUnder(std::span<const TranslatedBlock> blocks, Point pointer) {
+    const auto found = std::ranges::find_if(blocks, [pointer](const TranslatedBlock& block) {
+        return grown(block.block.bounds, kHoverMargin).contains(pointer);
+    });
+    if (found == blocks.end()) {
         return std::nullopt;
     }
-    std::size_t nearest = 0;
-    auto nearestDistance = std::numeric_limits<std::int64_t>::max();
-    for (std::size_t index = 0; index < blocks.size(); ++index) {
-        const auto distance = distanceSquared(blocks[index].block.bounds, *pointer);
-        if (distance < nearestDistance) {
-            nearest = index;
-            nearestDistance = distance;
-        }
-    }
-    return nearest;
+    return static_cast<std::size_t>(std::distance(blocks.begin(), found));
 }
 
 std::vector<TranslatedBlock> blocksWithChips(std::span<const TranslatedBlock> blocks) {

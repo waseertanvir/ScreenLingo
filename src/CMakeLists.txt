@@ -69,12 +69,14 @@ screenlingo_enable_warnings(screenlingo_platform)
 # to know the focused window.
 add_library(screenlingo_desktop STATIC
   platform/linux/desktop_session.cpp
+  platform/linux/gnome/pointer_tracker_impl.cpp
   platform/linux/gnome/window_tracker_impl.cpp
   platform/linux/wayland/pipewire_stream.cpp
   platform/linux/wayland/portal_request.cpp
   platform/linux/wayland/portal_screen_cast.cpp
   platform/linux/wayland/screen_capture_impl.cpp
   platform/linux/x11/connection.cpp
+  platform/linux/x11/pointer_tracker_impl.cpp
   platform/linux/x11/screen_capture_impl.cpp
   platform/linux/x11/window_tracker_impl.cpp)
 set_target_properties(screenlingo_desktop PROPERTIES AUTOMOC ON)

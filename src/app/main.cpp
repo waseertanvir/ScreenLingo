@@ -52,7 +52,7 @@ int run(const QApplication& application) {
     for (const auto& warning : session.warnings) {
         std::cerr << "warning: " << warning << '\n';
     }
-    ui::OverlayImpl overlay;
+    ui::OverlayImpl overlay{*session.pointer};
     const ScanLoop scanLoop{options.engines, session, overlay, options.interval};
     return QApplication::exec();
 }

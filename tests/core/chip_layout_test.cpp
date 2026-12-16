@@ -49,24 +49,23 @@ TEST(PlaceChipTest, RespectsMonitorsThatDoNotStartAtTheOrigin) {
     EXPECT_EQ(placeChip(text, kChip, secondMonitor).x, 1920);
 }
 
-TEST(NearestBlockTest, PicksTheBlockClosestToThePointer) {
+TEST(BlockUnderTest, FindsTheBlockThePointerIsOver) {
     const std::vector blocks{translatedAt({.x = 0, .y = 0, .width = 100, .height = 20}),
                              translatedAt({.x = 0, .y = 500, .width = 100, .height = 20})};
 
-    EXPECT_EQ(nearestBlock(blocks, Point{.x = 50, .y = 480}), 1U);
+    EXPECT_EQ(blockUnder(blocks, Point{.x = 50, .y = 510}), 1U);
 }
 
-TEST(NearestBlockTest, TreatsAPointerInsideABlockAsNearest) {
-    const std::vector blocks{translatedAt({.x = 0, .y = 0, .width = 1000, .height = 400}),
-                             translatedAt({.x = 300, .y = 410, .width = 10, .height = 10})};
+TEST(BlockUnderTest, ToleratesAPointerJustOutsideTheText) {
+    const std::vector blocks{translatedAt({.x = 100, .y = 100, .width = 200, .height = 40})};
 
-    EXPECT_EQ(nearestBlock(blocks, Point{.x = 305, .y = 395}), 0U);
+    EXPECT_EQ(blockUnder(blocks, Point{.x = 97, .y = 142}), 0U);
 }
 
-TEST(NearestBlockTest, ReturnsNothingWithoutAPointer) {
+TEST(BlockUnderTest, ReturnsNothingAwayFromAllBlocks) {
     const std::vector blocks{translatedAt({.x = 0, .y = 0, .width = 100, .height = 20})};
 
-    EXPECT_FALSE(nearestBlock(blocks, std::nullopt).has_value());
+    EXPECT_FALSE(blockUnder(blocks, Point{.x = 50, .y = 200}).has_value());
 }
 
 TEST(BlocksWithChipsTest, KeepsOnlyTranslatedBlocks) {

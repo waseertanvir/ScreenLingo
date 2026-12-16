@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "core/pointer_tracker.h"
 #include "core/screen_capture.h"
 #include "core/window_tracker.h"
 
@@ -12,6 +13,7 @@ namespace screenlingo::platform {
 
 struct DesktopSession {
     std::unique_ptr<WindowTracker> windows{};
+    std::unique_ptr<PointerTracker> pointer{};
     std::unique_ptr<ScreenCapture> capture{};
     // Limitations the user should know about, e.g. a missing helper.
     std::vector<std::string> warnings{};

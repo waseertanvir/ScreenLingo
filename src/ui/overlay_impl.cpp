@@ -1,9 +1,6 @@
 #include "ui/overlay_impl.h"
 
-#include <QCursor>
 #include <QMetaObject>
-
-#include <algorithm>
 
 #include "core/chip_layout.h"
 
@@ -11,100 +8,84 @@ namespace screenlingo::ui {
 
 namespace {
 
-bool showsBlock(const ChipWindow& chip, const TranslatedBlock& block) {
-    return chip.textBlock() == block.block.bounds &&
-           chip.translation() == QString::fromStdString(block.translation);
-}
+// Fast enough to feel immediate, slow enough to cost next to nothing. The
+// timer only runs while there are translations to show.
+constexpr std::chrono::milliseconds kPointerInterval{100};
 
 Rect toRect(const QRect& rect) {
     return Rect{.x = rect.x(), .y = rect.y(), .width = rect.width(), .height = rect.height()};
 }
 
-// The pointer is only known while it is over an X11 window; GNOME on Wayland
-// does not report it otherwise, and then the largest block gets the full chip.
-std::optional<Point> pointerPosition() {
-    const QPoint position = QCursor::pos();
-    if (position.isNull()) {
-        return std::nullopt;
-    }
-    return Point{.x = position.x(), .y = position.y()};
-}
-
-std::size_t largestBlock(std::span<const TranslatedBlock> blocks) {
-    const auto largest = std::ranges::max_element(
-        blocks, {}, [](const TranslatedBlock& block) { return block.block.bounds.area(); });
-    return static_cast<std::size_t>(std::distance(blocks.begin(), largest));
-}
-
 }  // namespace
+
+OverlayImpl::OverlayImpl(PointerTracker& pointer) : pointer_(pointer) {
+    pointerTimer_.setInterval(kPointerInterval);
+    connect(&pointerTimer_, &QTimer::timeout, this, [this] { followPointer(); });
+}
 
 void OverlayImpl::show(std::span<const TranslatedBlock> blocks) {
     QMetaObject::invokeMethod(
-        this, [this, shown = blocksWithChips(blocks)] { showOnGuiThread(shown); },
+        this, [this, translated = blocksWithChips(blocks)] { replaceBlocks(translated); },
         Qt::QueuedConnection);
 }
 
 void OverlayImpl::clear() {
-    QMetaObject::invokeMethod(this, [this] { showOnGuiThread({}); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this] { replaceBlocks({}); }, Qt::QueuedConnection);
 }
 
 std::vector<Rect> OverlayImpl::occupiedAreas() const {
-    const std::scoped_lock lock{areasMutex_};
-    return occupiedAreas_;
+    const std::scoped_lock lock{areaMutex_};
+    return occupiedArea_ ? std::vector{*occupiedArea_} : std::vector<Rect>{};
 }
 
-void OverlayImpl::showOnGuiThread(const std::vector<TranslatedBlock>& blocks) {
-    removeChipsNotIn(blocks);
-    addMissingChips(blocks);
-    markNearestAsFull();
-    rememberOccupiedAreas();
-}
-
-void OverlayImpl::removeChipsNotIn(const std::vector<TranslatedBlock>& blocks) {
-    std::erase_if(chips_, [&blocks](const std::unique_ptr<ChipWindow>& chip) {
-        return std::ranges::none_of(
-            blocks, [&chip](const TranslatedBlock& block) { return showsBlock(*chip, block); });
-    });
-}
-
-void OverlayImpl::addMissingChips(const std::vector<TranslatedBlock>& blocks) {
-    for (const auto& block : blocks) {
-        const bool shown = std::ranges::any_of(
-            chips_,
-            [&block](const std::unique_ptr<ChipWindow>& chip) { return showsBlock(*chip, block); });
-        if (!shown) {
-            chips_.push_back(std::make_unique<ChipWindow>(QString::fromStdString(block.translation),
-                                                          block.block.bounds, ChipStyle::Marker));
-            chips_.back()->show();
-        }
-    }
-}
-
-void OverlayImpl::markNearestAsFull() {
-    if (chips_.empty()) {
+void OverlayImpl::replaceBlocks(std::vector<TranslatedBlock> blocks) {
+    blocks_ = std::move(blocks);
+    if (blocks_.empty()) {
+        pointerTimer_.stop();
+        hideChip();
         return;
     }
-    std::vector<TranslatedBlock> shownBlocks;
-    shownBlocks.reserve(chips_.size());
-    for (const auto& chip : chips_) {
-        shownBlocks.push_back(TranslatedBlock{
-            .block = {.text = {}, .bounds = chip->textBlock(), .confidence = 0.0F}});
+    pointerTimer_.start();
+    followPointer();
+}
+
+void OverlayImpl::followPointer() {
+    const auto pointer = pointer_.pointer();
+    if (!pointer) {
+        hideChip();
+        return;
     }
-    const auto nearest =
-        nearestBlock(shownBlocks, pointerPosition()).value_or(largestBlock(shownBlocks));
-    for (std::size_t index = 0; index < chips_.size(); ++index) {
-        chips_[index]->setStyle(index == nearest ? ChipStyle::Full : ChipStyle::Marker);
+    if (const auto hovered = blockUnder(blocks_, *pointer)) {
+        showChipFor(blocks_[*hovered]);
+    } else if (!isOverShownChip(*pointer)) {
+        hideChip();
     }
 }
 
-void OverlayImpl::rememberOccupiedAreas() {
-    std::vector<Rect> areas;
-    areas.reserve(chips_.size());
-    for (const auto& chip : chips_) {
-        areas.push_back(toRect(chip->geometry()));
+// Moving from the text onto its chip, e.g. to read a long translation, keeps
+// the chip open.
+bool OverlayImpl::isOverShownChip(Point pointer) const {
+    return chip_.isVisible() && toRect(chip_.geometry()).contains(pointer);
+}
+
+void OverlayImpl::showChipFor(const TranslatedBlock& block) {
+    if (chip_.isVisible() && chip_.textBlock() == block.block.bounds) {
+        return;
     }
-    const std::scoped_lock lock{areasMutex_};
-    occupiedAreas_ = std::move(areas);
+    chip_.showTranslation(QString::fromStdString(block.translation), block.block.bounds);
+    setOccupiedArea(toRect(chip_.geometry()));
+}
+
+void OverlayImpl::hideChip() {
+    if (chip_.isVisible()) {
+        chip_.hide();
+        setOccupiedArea(std::nullopt);
+    }
+}
+
+void OverlayImpl::setOccupiedArea(std::optional<Rect> area) {
+    const std::scoped_lock lock{areaMutex_};
+    occupiedArea_ = area;
 }
 
 }  // namespace screenlingo::ui

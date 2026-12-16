@@ -1,7 +1,7 @@
-// Exposes the focused window's application ID and frame rectangle on the
-// session bus as org.screenlingo.WindowTracker1 at /org/screenlingo/WindowTracker
-// (bus name org.gnome.Shell). GNOME on Wayland gives ordinary applications no
-// other way to learn this.
+// Exposes the focused window's application ID and frame rectangle, and the
+// pointer position, on the session bus as org.screenlingo.WindowTracker1 at
+// /org/screenlingo/WindowTracker (bus name org.gnome.Shell). GNOME on Wayland
+// gives ordinary applications no other way to learn either.
 
 import Gio from 'gi://Gio';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -18,6 +18,10 @@ const INTERFACE_XML = `
       <arg type="i" direction="out" name="y"/>
       <arg type="i" direction="out" name="width"/>
       <arg type="i" direction="out" name="height"/>
+    </method>
+    <method name="GetPointer">
+      <arg type="i" direction="out" name="x"/>
+      <arg type="i" direction="out" name="y"/>
     </method>
     <signal name="ActiveWindowChanged"/>
   </interface>
@@ -48,6 +52,11 @@ export default class ScreenLingoExtension extends Extension {
         const frame = window.get_frame_rect();
         const appId = window.get_gtk_application_id() ?? window.get_wm_class() ?? '';
         return [true, appId, frame.x, frame.y, frame.width, frame.height];
+    }
+
+    GetPointer() {
+        const [x, y] = global.get_pointer();
+        return [x, y];
     }
 
     _onFocusChanged() {

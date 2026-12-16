@@ -33,6 +33,15 @@ TEST(IntersectionTest, ReturnsNothingForRectanglesThatOnlyTouch) {
     EXPECT_FALSE(intersection(first, touching).has_value());
 }
 
+TEST(RectTest, ContainsPointsInsideButNotOnTheExclusiveEdges) {
+    const Rect rect{.x = 10, .y = 20, .width = 30, .height = 40};
+
+    EXPECT_TRUE(rect.contains({.x = 10, .y = 20}));
+    EXPECT_TRUE(rect.contains({.x = 39, .y = 59}));
+    EXPECT_FALSE(rect.contains({.x = 40, .y = 30}));
+    EXPECT_FALSE(rect.contains({.x = 20, .y = 60}));
+}
+
 TEST(RectTest, AreaDoesNotOverflowForLargeRectangles) {
     const Rect huge{.x = 0, .y = 0, .width = 100000, .height = 100000};
 
