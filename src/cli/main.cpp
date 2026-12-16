@@ -21,9 +21,9 @@
 namespace screenlingo {
 namespace {
 
-constexpr int kSuccess = 0;
-constexpr int kFailure = 1;
-constexpr int kUsageFailure = 2;
+constexpr int SUCCESS = 0;
+constexpr int FAILURE = 1;
+constexpr int USAGE_FAILURE = 2;
 
 cli::Options defaultOptions() {
     cli::Options defaults;
@@ -76,7 +76,7 @@ void printScreen(const cli::Options& options) {
 int run(std::span<const std::string_view> arguments) {
     if (cli::wantsHelp(arguments)) {
         std::cout << cli::usage();
-        return kSuccess;
+        return SUCCESS;
     }
     const auto options = cli::parseCommandLine(arguments, defaultOptions());
     if (options.source == cli::InputSource::Screen) {
@@ -84,7 +84,7 @@ int run(std::span<const std::string_view> arguments) {
     } else {
         printImageFile(options);
     }
-    return kSuccess;
+    return SUCCESS;
 }
 
 }  // namespace
@@ -101,9 +101,9 @@ int main(int argc, char* argv[]) {
         return run(arguments);
     } catch (const cli::UsageError& error) {
         std::cerr << "error: " << error.what() << "\n\n" << cli::usage();
-        return kUsageFailure;
+        return USAGE_FAILURE;
     } catch (const std::exception& error) {
         std::cerr << "error: " << error.what() << '\n';
-        return kFailure;
+        return FAILURE;
     }
 }

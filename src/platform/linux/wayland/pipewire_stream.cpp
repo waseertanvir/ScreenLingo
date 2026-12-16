@@ -13,8 +13,8 @@ namespace {
 
 // Scans need at most a few frames a second; a cap keeps copying cheap while
 // the screen is busy.
-constexpr int kMaxFramesPerSecond = 5;
-constexpr int kBytesPerFramePixel = 4;
+constexpr int MAX_FRAMES_PER_SECOND = 5;
+constexpr int BYTES_PER_FRAME_PIXEL = 4;
 
 struct ThreadLoopDeleter {
     void operator()(pw_thread_loop* loop) const { pw_thread_loop_destroy(loop); }
@@ -68,7 +68,7 @@ const spa_pod* buildFormatOffer(spa_pod_builder& builder) {
     spa_rectangle minimumSize{.width = 1, .height = 1};
     spa_rectangle maximumSize{.width = 16384, .height = 16384};
     spa_fraction variableRate{.num = 0, .denom = 1};
-    spa_fraction maximumRate{.num = kMaxFramesPerSecond, .denom = 1};
+    spa_fraction maximumRate{.num = MAX_FRAMES_PER_SECOND, .denom = 1};
     return static_cast<const spa_pod*>(spa_pod_builder_add_object(
         &builder, SPA_TYPE_OBJECT_Format, SPA_PARAM_EnumFormat, SPA_FORMAT_mediaType,
         SPA_POD_Id(SPA_MEDIA_TYPE_video), SPA_FORMAT_mediaSubtype,
@@ -86,9 +86,9 @@ const spa_pod* buildFormatOffer(spa_pod_builder& builder) {
 // Connect to the given node and map buffers into memory for reading. The enum
 // holds bit flags, so their combination is not one of its enumerators.
 pw_stream_flags streamFlags() {
-    constexpr auto kFlags = PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS;
+    constexpr auto STREAM_FLAGS = PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS;
     return static_cast<pw_stream_flags>(
-        kFlags);  // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+        STREAM_FLAGS);  // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
 }
 
 }  // namespace
@@ -219,7 +219,7 @@ void PipeWireStream::onFrameReady() {
         const std::span<const std::uint8_t> mapped{static_cast<const std::uint8_t*>(data.data),
                                                    data.maxsize};
         const int bytesPerLine =
-            data.chunk->stride > 0 ? data.chunk->stride : width_ * kBytesPerFramePixel;
+            data.chunk->stride > 0 ? data.chunk->stride : width_ * BYTES_PER_FRAME_PIXEL;
         storeFrame(mapped.subspan(data.chunk->offset, data.chunk->size), bytesPerLine);
     }
     pw_stream_queue_buffer(stream, buffer);

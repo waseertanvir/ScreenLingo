@@ -16,13 +16,13 @@ namespace screenlingo::wayland {
 
 namespace {
 
-constexpr QLatin1StringView kPortalService{"org.freedesktop.portal.Desktop"};
-constexpr QLatin1StringView kPortalPath{"/org/freedesktop/portal/desktop"};
+constexpr QLatin1StringView PORTAL_SERVICE{"org.freedesktop.portal.Desktop"};
+constexpr QLatin1StringView PORTAL_PATH{"/org/freedesktop/portal/desktop"};
 
-constexpr uint kSourceMonitor = 1;
-constexpr uint kCursorHidden = 1;
+constexpr uint SOURCE_MONITOR = 1;
+constexpr uint CURSOR_HIDDEN = 1;
 // Keep the permission until the user revokes it, not just for this run.
-constexpr uint kPersistUntilRevoked = 2;
+constexpr uint PERSIST_UNTIL_REVOKED = 2;
 
 // The portal returns position and size as (ii) structures.
 std::pair<int, int> readIntPair(const QVariant& value) {
@@ -58,12 +58,12 @@ std::vector<PortalStream> readStreams(const QVariant& value) {
     return streams;
 }
 
-constexpr uint kResponseCancelled = 1;
+constexpr uint RESPONSE_CANCELLED = 1;
 
 QVariantMap requireResults(PortalRequest& request, const char* step) {
     auto results = request.waitForResults();
     if (!results) {
-        const char* reason = request.response() == kResponseCancelled
+        const char* reason = request.response() == RESPONSE_CANCELLED
                                  ? "screen sharing was cancelled at "
                                  : "the screen-cast portal failed at ";
         throw std::runtime_error(std::string{reason} + step + " (response " +
@@ -82,7 +82,7 @@ void requireSuccess(const QDBusMessage& reply, const char* step) {
 }  // namespace
 
 PortalScreenCast::PortalScreenCast(std::filesystem::path restoreTokenFile)
-    : portal_(kPortalService, kPortalPath, QStringLiteral("org.freedesktop.portal.ScreenCast"),
+    : portal_(PORTAL_SERVICE, PORTAL_PATH, QStringLiteral("org.freedesktop.portal.ScreenCast"),
               QDBusConnection::sessionBus()),
       restoreTokenFile_(std::move(restoreTokenFile)) {
     if (!portal_.isValid()) {
@@ -95,7 +95,7 @@ PortalScreenCast::PortalScreenCast(std::filesystem::path restoreTokenFile)
 
 PortalScreenCast::~PortalScreenCast() {
     if (!sessionHandle_.isEmpty()) {
-        QDBusInterface session(kPortalService, sessionHandle_,
+        QDBusInterface session(PORTAL_SERVICE, sessionHandle_,
                                QStringLiteral("org.freedesktop.portal.Session"),
                                QDBusConnection::sessionBus());
         session.call(QStringLiteral("Close"));
@@ -129,10 +129,10 @@ void PortalScreenCast::selectSources() {
     PortalRequest request;
     QVariantMap options{
         {QStringLiteral("handle_token"), request.token()},
-        {QStringLiteral("types"), kSourceMonitor},
+        {QStringLiteral("types"), SOURCE_MONITOR},
         {QStringLiteral("multiple"), true},
-        {QStringLiteral("cursor_mode"), kCursorHidden},
-        {QStringLiteral("persist_mode"), kPersistUntilRevoked},
+        {QStringLiteral("cursor_mode"), CURSOR_HIDDEN},
+        {QStringLiteral("persist_mode"), PERSIST_UNTIL_REVOKED},
     };
     if (const auto token = readRestoreToken(); !token.isEmpty()) {
         options.insert(QStringLiteral("restore_token"), token);

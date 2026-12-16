@@ -10,7 +10,7 @@
 namespace screenlingo::tesseract {
 namespace {
 
-const OcrModel kLatin{.directory = test::modelDirectory() / "tesseract", .name = "script/Latin"};
+const OcrModel LATIN{.directory = test::modelDirectory() / "tesseract", .name = "script/Latin"};
 
 bool contains(const Rect& outer, const Rect& inner) {
     return inner.x >= outer.x && inner.y >= outer.y &&
@@ -21,14 +21,14 @@ bool contains(const Rect& outer, const Rect& inner) {
 class OcrEngineImplTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        if (!std::filesystem::exists(kLatin.directory / (kLatin.name + ".traineddata"))) {
+        if (!std::filesystem::exists(LATIN.directory / (LATIN.name + ".traineddata"))) {
             GTEST_SKIP() << "Latin model missing; run scripts/setup_models.cmake";
         }
     }
 };
 
 TEST_F(OcrEngineImplTest, FindsEachSeparatedParagraphAsItsOwnBlock) {
-    OcrEngineImpl ocr{kLatin};
+    OcrEngineImpl ocr{LATIN};
     const auto image = leptonica::loadImageFile(test::fixture("two_blocks.png"));
 
     const auto blocks = ocr.recognize(image.view(), std::stop_token{});
@@ -39,7 +39,7 @@ TEST_F(OcrEngineImplTest, FindsEachSeparatedParagraphAsItsOwnBlock) {
 }
 
 TEST_F(OcrEngineImplTest, KeepsTheLinesOfOneParagraphTogether) {
-    OcrEngineImpl ocr{kLatin};
+    OcrEngineImpl ocr{LATIN};
     const auto image = leptonica::loadImageFile(test::fixture("paragraph.png"));
 
     const auto blocks = ocr.recognize(image.view(), std::stop_token{});
@@ -49,7 +49,7 @@ TEST_F(OcrEngineImplTest, KeepsTheLinesOfOneParagraphTogether) {
 }
 
 TEST_F(OcrEngineImplTest, ReportsBoundsAroundTheDrawnText) {
-    OcrEngineImpl ocr{kLatin};
+    OcrEngineImpl ocr{LATIN};
     const auto image = leptonica::loadImageFile(test::fixture("two_blocks.png"));
     // Fixture text is drawn on baselines y=70 (left) and y=260 (right half).
     const Rect topLeftArea{.x = 30, .y = 30, .width = 450, .height = 60};
@@ -64,14 +64,14 @@ TEST_F(OcrEngineImplTest, ReportsBoundsAroundTheDrawnText) {
 }
 
 TEST_F(OcrEngineImplTest, ReturnsNothingForABlankImage) {
-    OcrEngineImpl ocr{kLatin};
+    OcrEngineImpl ocr{LATIN};
     const auto image = leptonica::loadImageFile(test::fixture("blank.png"));
 
     EXPECT_TRUE(ocr.recognize(image.view(), std::stop_token{}).empty());
 }
 
 TEST_F(OcrEngineImplTest, ReturnsNothingWhenStopWasRequested) {
-    OcrEngineImpl ocr{kLatin};
+    OcrEngineImpl ocr{LATIN};
     const auto image = leptonica::loadImageFile(test::fixture("two_blocks.png"));
     // The standard declares request_stop() non-const; only libstdc++ marks it const.
     // NOLINTNEXTLINE(misc-const-correctness)
@@ -82,7 +82,7 @@ TEST_F(OcrEngineImplTest, ReturnsNothingWhenStopWasRequested) {
 }
 
 TEST_F(OcrEngineImplTest, CanRecognizeAgainAfterAPreviousPage) {
-    OcrEngineImpl ocr{kLatin};
+    OcrEngineImpl ocr{LATIN};
     const auto blank = leptonica::loadImageFile(test::fixture("blank.png"));
     const auto text = leptonica::loadImageFile(test::fixture("two_blocks.png"));
 

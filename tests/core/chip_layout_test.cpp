@@ -7,8 +7,8 @@
 namespace screenlingo {
 namespace {
 
-const Rect kScreen{.x = 0, .y = 0, .width = 1920, .height = 1080};
-constexpr Size kChip{.width = 300, .height = 40};
+const Rect SCREEN{.x = 0, .y = 0, .width = 1920, .height = 1080};
+constexpr Size CHIP{.width = 300, .height = 40};
 
 TranslatedBlock translatedAt(const Rect& bounds) {
     return TranslatedBlock{.block = {.text = "Hallo", .bounds = bounds, .confidence = 90.0F},
@@ -20,33 +20,33 @@ TranslatedBlock translatedAt(const Rect& bounds) {
 TEST(PlaceChipTest, PutsTheChipDirectlyBelowTheText) {
     const Rect text{.x = 100, .y = 200, .width = 400, .height = 30};
 
-    EXPECT_EQ(placeChip(text, kChip, kScreen),
-              (Rect{.x = 100, .y = 230 + kChipGap, .width = 300, .height = 40}));
+    EXPECT_EQ(placeChip(text, CHIP, SCREEN),
+              (Rect{.x = 100, .y = 230 + CHIP_GAP, .width = 300, .height = 40}));
 }
 
 TEST(PlaceChipTest, FlipsAboveTheTextNearTheBottomOfTheScreen) {
     const Rect text{.x = 100, .y = 1050, .width = 400, .height = 20};
 
-    EXPECT_EQ(placeChip(text, kChip, kScreen).y, 1050 - kChipGap - 40);
+    EXPECT_EQ(placeChip(text, CHIP, SCREEN).y, 1050 - CHIP_GAP - 40);
 }
 
 TEST(PlaceChipTest, StaysBelowWhenThereIsNoRoomAboveEither) {
     const Rect tallText{.x = 0, .y = 10, .width = 400, .height = 1060};
 
-    EXPECT_EQ(placeChip(tallText, kChip, kScreen).y, 1070 + kChipGap);
+    EXPECT_EQ(placeChip(tallText, CHIP, SCREEN).y, 1070 + CHIP_GAP);
 }
 
 TEST(PlaceChipTest, ShiftsLeftToStayOnScreen) {
     const Rect text{.x = 1800, .y = 200, .width = 100, .height = 30};
 
-    EXPECT_EQ(placeChip(text, kChip, kScreen).x, 1920 - 300);
+    EXPECT_EQ(placeChip(text, CHIP, SCREEN).x, 1920 - 300);
 }
 
 TEST(PlaceChipTest, RespectsMonitorsThatDoNotStartAtTheOrigin) {
     const Rect secondMonitor{.x = 1920, .y = 0, .width = 1280, .height = 1024};
     const Rect text{.x = 1900, .y = 100, .width = 100, .height = 20};
 
-    EXPECT_EQ(placeChip(text, kChip, secondMonitor).x, 1920);
+    EXPECT_EQ(placeChip(text, CHIP, secondMonitor).x, 1920);
 }
 
 TEST(BlockUnderTest, FindsTheBlockThePointerIsOver) {

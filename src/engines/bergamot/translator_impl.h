@@ -32,7 +32,7 @@ public:
 private:
     // Each loaded model costs tens of megabytes, so only the most recently
     // used ones stay in memory.
-    static constexpr std::size_t kMaxLoadedModels = 2;
+    static constexpr std::size_t MAX_LOADED_MODELS = 2;
 
     struct LoadedModel {
         std::string key;

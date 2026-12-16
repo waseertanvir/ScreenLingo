@@ -10,7 +10,7 @@ namespace {
 
 // Fast enough to feel immediate, slow enough to cost next to nothing. The
 // timer only runs while there are translations to show.
-constexpr std::chrono::milliseconds kPointerInterval{100};
+constexpr std::chrono::milliseconds POINTER_INTERVAL{100};
 
 Rect toRect(const QRect& rect) {
     return Rect{.x = rect.x(), .y = rect.y(), .width = rect.width(), .height = rect.height()};
@@ -19,7 +19,7 @@ Rect toRect(const QRect& rect) {
 }  // namespace
 
 OverlayImpl::OverlayImpl(PointerTracker& pointer) : pointer_(pointer) {
-    pointerTimer_.setInterval(kPointerInterval);
+    pointerTimer_.setInterval(POINTER_INTERVAL);
     connect(&pointerTimer_, &QTimer::timeout, this, [this] { followPointer(); });
 }
 

@@ -9,13 +9,13 @@
 namespace screenlingo::bergamot {
 namespace {
 
-const LanguagePair kGermanToEnglish{.source = "de", .target = "en"};
+const LanguagePair GERMAN_TO_ENGLISH{.source = "de", .target = "en"};
 
 class TranslatorImplTest : public ::testing::Test {
 protected:
     void SetUp() override {
         translator_ = makeTranslator(test::modelDirectory());
-        if (!translator_->supports(kGermanToEnglish)) {
+        if (!translator_->supports(GERMAN_TO_ENGLISH)) {
             GTEST_SKIP() << "German model missing; run scripts/setup_models.cmake -DONLY=de";
         }
     }
@@ -29,7 +29,7 @@ private:
 TEST_F(TranslatorImplTest, TranslatesABatchInOrder) {
     const std::vector<std::string> texts{"Guten Morgen.", "Das Fenster ist geschlossen."};
 
-    const auto translations = translator().translate(texts, kGermanToEnglish, std::stop_token{});
+    const auto translations = translator().translate(texts, GERMAN_TO_ENGLISH, std::stop_token{});
 
     ASSERT_EQ(translations.size(), 2U);
     EXPECT_EQ(translations[0], "Good morning.");
@@ -45,7 +45,7 @@ TEST_F(TranslatorImplTest, ReturnsNothingWhenStopWasRequested) {
     std::stop_source stopSource;  // NOLINT(misc-const-correctness)
     stopSource.request_stop();
 
-    EXPECT_TRUE(translator().translate(texts, kGermanToEnglish, stopSource.get_token()).empty());
+    EXPECT_TRUE(translator().translate(texts, GERMAN_TO_ENGLISH, stopSource.get_token()).empty());
 }
 
 }  // namespace

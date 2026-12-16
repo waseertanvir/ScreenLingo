@@ -7,11 +7,11 @@
 namespace screenlingo::cli {
 namespace {
 
-const std::filesystem::path kDefaultModels{"/default/models"};
+const std::filesystem::path DEFAULT_MODELS{"/default/models"};
 
 Options parse(const std::vector<std::string_view>& arguments) {
     Options defaults;
-    defaults.modelDirectory = kDefaultModels;
+    defaults.modelDirectory = DEFAULT_MODELS;
     defaults.targetLanguage = "de";
     return parseCommandLine(arguments, defaults);
 }
@@ -20,7 +20,7 @@ TEST(CommandLineTest, UsesDefaultsWhenOnlyAnImageIsGiven) {
     const auto options = parse({"page.png"});
 
     EXPECT_EQ(options.image, "page.png");
-    EXPECT_EQ(options.modelDirectory, kDefaultModels);
+    EXPECT_EQ(options.modelDirectory, DEFAULT_MODELS);
     EXPECT_EQ(options.ocrModel, "script/Latin");
     EXPECT_EQ(options.targetLanguage, "de");
 }

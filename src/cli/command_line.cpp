@@ -47,7 +47,7 @@ struct ValueOption {
     void (*apply)(Options& options, std::string_view value);
 };
 
-constexpr std::array kValueOptions{
+constexpr std::array VALUE_OPTIONS{
     ValueOption{
         .name = "--models",
         .apply = [](Options& options, std::string_view value) { options.modelDirectory = value; }},
@@ -81,7 +81,7 @@ void applyOption(Options& options, std::string_view option, ArgumentReader& read
         options.source = InputSource::Screen;
         return;
     }
-    for (const auto& valueOption : kValueOptions) {
+    for (const auto& valueOption : VALUE_OPTIONS) {
         if (valueOption.name == option) {
             valueOption.apply(options, reader.valueFor(option));
             return;

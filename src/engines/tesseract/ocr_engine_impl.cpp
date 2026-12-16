@@ -16,16 +16,16 @@ namespace {
 // Page layout analysis assumes a printed page and merges unrelated screen
 // areas, losing text. Sparse mode keeps them apart but splits lines at wide word
 // gaps, so core reassembles lines and blocks from the fragments.
-constexpr auto kPageSegmentation = ::tesseract::PSM_SPARSE_TEXT;
-constexpr auto kLineLevel = ::tesseract::RIL_TEXTLINE;
+constexpr auto PAGE_SEGMENTATION = ::tesseract::PSM_SPARSE_TEXT;
+constexpr auto LINE_LEVEL = ::tesseract::RIL_TEXTLINE;
 
 // Screens rarely carry DPI metadata; without a hint Tesseract guesses 70 and warns.
-constexpr int kScreenDpi = 96;
+constexpr int SCREEN_DPI = 96;
 
 #ifdef _WIN32
-constexpr const char* kNullDevice = "NUL";
+constexpr const char* NULL_DEVICE = "NUL";
 #else
-constexpr const char* kNullDevice = "/dev/null";
+constexpr const char* NULL_DEVICE = "/dev/null";
 #endif
 
 bool isStopRequested(void* stopToken, int /*wordsRecognized*/) {
@@ -51,7 +51,7 @@ private:
 std::string readText(const ::tesseract::ResultIterator& iterator) {
     // Tesseract allocates the text with new[].
     // NOLINTNEXTLINE(*-avoid-c-arrays)
-    const std::unique_ptr<char[]> text{iterator.GetUTF8Text(kLineLevel)};
+    const std::unique_ptr<char[]> text{iterator.GetUTF8Text(LINE_LEVEL)};
     return text ? std::string{trimWhitespace(text.get())} : std::string{};
 }
 
@@ -60,7 +60,7 @@ Rect readBounds(const ::tesseract::ResultIterator& iterator) {
     int top = 0;
     int right = 0;
     int bottom = 0;
-    iterator.BoundingBox(kLineLevel, &left, &top, &right, &bottom);
+    iterator.BoundingBox(LINE_LEVEL, &left, &top, &right, &bottom);
     return Rect{.x = left, .y = top, .width = right - left, .height = bottom - top};
 }
 
@@ -71,7 +71,7 @@ std::optional<TextLine> readLine(const ::tesseract::ResultIterator& iterator) {
     }
     return TextLine{.text = std::move(text),
                     .bounds = readBounds(iterator),
-                    .confidence = iterator.Confidence(kLineLevel)};
+                    .confidence = iterator.Confidence(LINE_LEVEL)};
 }
 
 }  // namespace
@@ -104,14 +104,14 @@ void OcrEngineImpl::loadModel(const OcrModel& model) {
 }
 
 void OcrEngineImpl::keepDiagnosticsOffDisk() {
-    api_->SetVariable("debug_file", kNullDevice);
+    api_->SetVariable("debug_file", NULL_DEVICE);
 }
 
 void OcrEngineImpl::setImage(const ImageView& image) {
-    api_->SetImage(image.pixels.data(), image.width, image.height, kBytesPerPixel,
+    api_->SetImage(image.pixels.data(), image.width, image.height, BYTES_PER_PIXEL,
                    image.bytesPerLine);
-    api_->SetSourceResolution(kScreenDpi);
-    api_->SetPageSegMode(kPageSegmentation);
+    api_->SetSourceResolution(SCREEN_DPI);
+    api_->SetPageSegMode(PAGE_SEGMENTATION);
 }
 
 bool OcrEngineImpl::runRecognition(std::stop_token& stop) {
@@ -132,7 +132,7 @@ std::vector<TextLine> OcrEngineImpl::collectLineFragments() {
         if (auto line = readLine(*iterator)) {
             lines.push_back(std::move(*line));
         }
-    } while (iterator->Next(kLineLevel));
+    } while (iterator->Next(LINE_LEVEL));
     return lines;
 }
 

@@ -10,7 +10,7 @@ namespace screenlingo::x11 {
 
 namespace {
 
-constexpr std::uint32_t kAllPlanes = ~0U;
+constexpr std::uint32_t ALL_PLANES = ~0U;
 
 std::vector<Rect> activeMonitors(const Connection& connection) {
     std::vector<Rect> monitors;
@@ -47,7 +47,7 @@ std::optional<CapturedImage> ScreenCaptureImpl::capture(const Rect& area, std::s
         xcb_get_image(connection_.get(), XCB_IMAGE_FORMAT_Z_PIXMAP, connection_.root(),
                       static_cast<std::int16_t>(visible->x), static_cast<std::int16_t>(visible->y),
                       static_cast<std::uint16_t>(visible->width),
-                      static_cast<std::uint16_t>(visible->height), kAllPlanes);
+                      static_cast<std::uint16_t>(visible->height), ALL_PLANES);
     const ReplyHandle<xcb_get_image_reply_t> reply{
         xcb_get_image_reply(connection_.get(), cookie, nullptr)};
     if (!reply) {

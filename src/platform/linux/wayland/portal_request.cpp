@@ -7,7 +7,7 @@ namespace screenlingo::wayland {
 
 namespace {
 
-constexpr uint kResponseSuccess = 0;
+constexpr uint RESPONSE_SUCCESS = 0;
 
 // The portal derives the request path from our bus name and the token.
 QString requestPath(const QString& token) {
@@ -33,7 +33,7 @@ std::optional<QVariantMap> PortalRequest::waitForResults() {
 
 void PortalRequest::onResponse(uint response, const QVariantMap& results) {
     response_ = response;
-    if (response == kResponseSuccess) {
+    if (response == RESPONSE_SUCCESS) {
         results_ = results;
     }
     loop_.quit();

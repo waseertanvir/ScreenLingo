@@ -9,7 +9,7 @@ namespace screenlingo::wayland {
 namespace {
 
 // The first frame can take a moment after connecting; later ones are instant.
-constexpr std::chrono::milliseconds kFrameTimeout{2000};
+constexpr std::chrono::milliseconds FRAME_TIMEOUT{2000};
 
 int scaled(int value, double factor) {
     return static_cast<int>(std::lround(value * factor));
@@ -53,7 +53,7 @@ std::optional<CapturedImage> ScreenCaptureImpl::capture(const Rect& area, std::s
         return std::nullopt;
     }
     const auto visible = intersection(area, monitor->area);
-    const auto frame = monitor->stream->latestFrame(kFrameTimeout);
+    const auto frame = monitor->stream->latestFrame(FRAME_TIMEOUT);
     if (!visible || !frame) {
         return std::nullopt;
     }

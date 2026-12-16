@@ -15,7 +15,7 @@ struct CodePointRange {
 
 // Non-ASCII blocks that hold punctuation, symbols, icons and emoji rather
 // than letters. Private-use code points are mostly icon fonts in UIs.
-constexpr std::array<CodePointRange, 8> kNonLetterRanges{{
+constexpr std::array<CodePointRange, 8> NON_LETTER_RANGES{{
     {.first = 0x0080, .last = 0x00BF},     // Latin-1 punctuation and symbols
     {.first = 0x00D7, .last = 0x00D7},     // multiplication sign
     {.first = 0x00F7, .last = 0x00F7},     // division sign
@@ -39,9 +39,9 @@ std::size_t sequenceLength(unsigned char lead) {
 }
 
 char32_t decode(std::string_view sequence) {
-    constexpr std::array<unsigned char, 5> kLeadMasks{0x00, 0x7F, 0x1F, 0x0F, 0x07};
+    constexpr std::array<unsigned char, 5> LEAD_MASKS{0x00, 0x7F, 0x1F, 0x0F, 0x07};
     auto codePoint = static_cast<char32_t>(static_cast<unsigned char>(sequence.front()) &
-                                           kLeadMasks.at(sequence.size()));
+                                           LEAD_MASKS.at(sequence.size()));
     for (const char continuation : sequence.substr(1)) {
         codePoint = (codePoint << 6U) | (static_cast<unsigned char>(continuation) & 0x3FU);
     }
@@ -52,7 +52,7 @@ bool isLetter(char32_t codePoint) {
     if (codePoint < 0x80) {
         return std::isalpha(static_cast<int>(codePoint)) != 0;
     }
-    return std::ranges::none_of(kNonLetterRanges, [codePoint](const CodePointRange& range) {
+    return std::ranges::none_of(NON_LETTER_RANGES, [codePoint](const CodePointRange& range) {
         return codePoint >= range.first && codePoint <= range.last;
     });
 }
@@ -72,12 +72,12 @@ std::string wordingOf(std::string_view text) {
 }  // namespace
 
 std::string_view trimWhitespace(std::string_view text) {
-    constexpr std::string_view kWhitespace = " \t\n\r\f\v";
-    const auto first = text.find_first_not_of(kWhitespace);
+    constexpr std::string_view WHITESPACE = " \t\n\r\f\v";
+    const auto first = text.find_first_not_of(WHITESPACE);
     if (first == std::string_view::npos) {
         return {};
     }
-    const auto last = text.find_last_not_of(kWhitespace);
+    const auto last = text.find_last_not_of(WHITESPACE);
     return text.substr(first, last - first + 1);
 }
 

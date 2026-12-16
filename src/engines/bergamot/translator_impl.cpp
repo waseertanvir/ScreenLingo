@@ -18,7 +18,7 @@ namespace {
 // Values follow Firefox's configuration for these models, except the
 // workspace: Marian preallocates it, and the default is far more than single
 // screen texts need.
-constexpr std::string_view kModelSettings = R"(
+constexpr std::string_view MODEL_SETTINGS = R"(
 beam-size: 1
 normalize: 1.0
 word-penalty: 0
@@ -48,7 +48,7 @@ std::string quoted(const std::filesystem::path& path) {
 std::string modelConfig(const ModelFiles& files) {
     return std::format("models: [{}]\nvocabs: [{}, {}]\nshortlist: [{}, false]\n{}",
                        quoted(files.model), quoted(files.vocabulary), quoted(files.vocabulary),
-                       quoted(files.shortlist), kModelSettings);
+                       quoted(files.shortlist), MODEL_SETTINGS);
 }
 
 std::string pairKey(const LanguagePair& pair) {
@@ -101,7 +101,7 @@ std::shared_ptr<marian::bergamot::TranslationModel> TranslatorImpl::modelFor(
         std::rotate(loaded, std::next(loaded), loadedModels_.end());
         return loadedModels_.back().model;
     }
-    if (loadedModels_.size() == kMaxLoadedModels) {
+    if (loadedModels_.size() == MAX_LOADED_MODELS) {
         loadedModels_.erase(loadedModels_.begin());
     }
     loadedModels_.push_back({.key = key, .model = loadModel(pair)});

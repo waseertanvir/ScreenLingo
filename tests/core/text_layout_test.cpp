@@ -8,9 +8,9 @@
 namespace screenlingo {
 namespace {
 
-constexpr int kLineHeight = 20;
+constexpr int LINE_HEIGHT = 20;
 
-TextLine lineAt(std::string text, int x, int y, int width = 200, int height = kLineHeight) {
+TextLine lineAt(std::string text, int x, int y, int width = 200, int height = LINE_HEIGHT) {
     return TextLine{.text = std::move(text),
                     .bounds = {.x = x, .y = y, .width = width, .height = height},
                     .confidence = 90.0F};
@@ -32,7 +32,7 @@ TEST(GroupLinesIntoBlocksTest, JoinsCloselyStackedLinesIntoOneBlock) {
 
 TEST(GroupLinesIntoBlocksTest, SplitsLinesSeparatedByALargeGap) {
     const std::vector lines{lineAt("first", 10, 100),
-                            lineAt("second", 10, 100 + (3 * kLineHeight))};
+                            lineAt("second", 10, 100 + (3 * LINE_HEIGHT))};
 
     EXPECT_EQ(groupLinesIntoBlocks(lines).size(), 2U);
 }

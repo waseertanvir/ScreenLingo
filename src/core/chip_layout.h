@@ -15,7 +15,7 @@ struct Size {
 };
 
 // Gap between a text block and its chip, in logical pixels.
-inline constexpr int kChipGap = 4;
+inline constexpr int CHIP_GAP = 4;
 
 // Places a chip of the given size directly below its text block, or above it
 // when below would leave the screen, and keeps it horizontally on screen.

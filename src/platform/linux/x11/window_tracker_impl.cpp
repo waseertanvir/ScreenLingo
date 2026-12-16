@@ -7,7 +7,7 @@ namespace screenlingo::x11 {
 
 namespace {
 
-constexpr std::uint32_t kMaxClassLength = 256;
+constexpr std::uint32_t MAX_CLASS_LENGTH = 256;
 
 // WM_CLASS holds "instance\0class\0"; the class names the application.
 std::string classFromWmClass(std::string_view value) {
@@ -66,7 +66,7 @@ std::optional<Rect> WindowTrackerImpl::clientArea(xcb_window_t window) const {
 
 std::string WindowTrackerImpl::applicationClass(xcb_window_t window) const {
     const auto cookie = xcb_get_property(connection_.get(), 0, window, XCB_ATOM_WM_CLASS,
-                                         XCB_ATOM_STRING, 0, kMaxClassLength);
+                                         XCB_ATOM_STRING, 0, MAX_CLASS_LENGTH);
     const ReplyHandle<xcb_get_property_reply_t> reply{
         xcb_get_property_reply(connection_.get(), cookie, nullptr)};
     if (!reply) {

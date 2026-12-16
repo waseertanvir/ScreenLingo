@@ -9,7 +9,7 @@ namespace {
 
 // Line spacing inside a paragraph is a few pixels; this keeps the pointer
 // "on" the block while it crosses those gaps or sits just at its edge.
-constexpr int kHoverMargin = 6;
+constexpr int HOVER_MARGIN = 6;
 
 int clampedLeft(int preferredLeft, int width, const Rect& screen) {
     const int maximumLeft = std::max(screen.x, screen.right() - width);
@@ -26,8 +26,8 @@ Rect grown(const Rect& rect, int margin) {
 }  // namespace
 
 Rect placeChip(const Rect& textBlock, Size chipSize, const Rect& screen) {
-    const int below = textBlock.bottom() + kChipGap;
-    const int above = textBlock.y - kChipGap - chipSize.height;
+    const int below = textBlock.bottom() + CHIP_GAP;
+    const int above = textBlock.y - CHIP_GAP - chipSize.height;
     const bool fitsBelow = below + chipSize.height <= screen.bottom();
     const int top = fitsBelow || above < screen.y ? below : above;
     return Rect{.x = clampedLeft(textBlock.x, chipSize.width, screen),
@@ -38,7 +38,7 @@ Rect placeChip(const Rect& textBlock, Size chipSize, const Rect& screen) {
 
 std::optional<std::size_t> blockUnder(std::span<const TranslatedBlock> blocks, Point pointer) {
     const auto found = std::ranges::find_if(blocks, [pointer](const TranslatedBlock& block) {
-        return grown(block.block.bounds, kHoverMargin).contains(pointer);
+        return grown(block.block.bounds, HOVER_MARGIN).contains(pointer);
     });
     if (found == blocks.end()) {
         return std::nullopt;

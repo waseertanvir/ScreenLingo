@@ -13,13 +13,13 @@ namespace screenlingo::cld3 {
 namespace {
 
 // CLD3 reads at most this much text; more only costs time.
-constexpr int kMaxBytesToConsider = 1000;
+constexpr int MAX_BYTES_TO_CONSIDER = 1000;
 
 // The value of NNetLanguageIdentifier::kUnknown, kept as a string_view.
-constexpr std::string_view kUnknownLanguage = "und";
+constexpr std::string_view UNKNOWN_LANGUAGE = "und";
 
 // CLD3 uses a few legacy or broader codes; translation models use these.
-constexpr std::array<std::pair<std::string_view, std::string_view>, 4> kModelLanguageCodes{{
+constexpr std::array<std::pair<std::string_view, std::string_view>, 4> MODEL_LANGUAGE_CODES{{
     {"iw", "he"},
     {"fil", "tl"},
     {"no", "nb"},
@@ -27,7 +27,7 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 4> kModelLan
 }};
 
 std::string toModelLanguageCode(const std::string& cld3Code) {
-    for (const auto& [cld3, model] : kModelLanguageCodes) {
+    for (const auto& [cld3, model] : MODEL_LANGUAGE_CODES) {
         if (cld3Code == cld3) {
             return std::string{model};
         }
@@ -48,7 +48,7 @@ bool containsLetters(std::string_view text) {
 
 LanguageDetectorImpl::LanguageDetectorImpl()
     : identifier_(
-          std::make_unique<chrome_lang_id::NNetLanguageIdentifier>(0, kMaxBytesToConsider)) {}
+          std::make_unique<chrome_lang_id::NNetLanguageIdentifier>(0, MAX_BYTES_TO_CONSIDER)) {}
 
 LanguageDetectorImpl::~LanguageDetectorImpl() = default;
 
@@ -57,7 +57,7 @@ std::optional<Detection> LanguageDetectorImpl::detect(std::string_view text) {
         return std::nullopt;
     }
     const auto result = identifier_->FindLanguage(std::string{text});
-    if (result.language == kUnknownLanguage) {
+    if (result.language == UNKNOWN_LANGUAGE) {
         return std::nullopt;
     }
     return Detection{.language = toModelLanguageCode(result.language),

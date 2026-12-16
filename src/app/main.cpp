@@ -14,13 +14,13 @@
 namespace screenlingo {
 namespace {
 
-constexpr int kFailure = 1;
-constexpr int kDefaultIntervalMilliseconds = 2000;
+constexpr int FAILURE = 1;
+constexpr int DEFAULT_INTERVAL_MILLISECONDS = 2000;
 
 struct AppOptions {
     EngineSettings engines;
     std::filesystem::path stateDirectory;
-    std::chrono::milliseconds interval{kDefaultIntervalMilliseconds};
+    std::chrono::milliseconds interval{DEFAULT_INTERVAL_MILLISECONDS};
 };
 
 AppOptions parseOptions(const QApplication& application) {
@@ -32,7 +32,7 @@ AppOptions parseOptions(const QApplication& application) {
     const QCommandLineOption target{"target", "Language to translate into.", "lang",
                                     QString::fromStdString(platform::systemLanguage())};
     const QCommandLineOption interval{"interval", "Milliseconds between scans.", "ms",
-                                      QString::number(kDefaultIntervalMilliseconds)};
+                                      QString::number(DEFAULT_INTERVAL_MILLISECONDS)};
     QCommandLineParser parser;
     parser.setApplicationDescription("Live offline on-screen translator.");
     parser.addHelpOption();
@@ -75,6 +75,6 @@ int main(int argc, char* argv[]) {
         return run(application);
     } catch (const std::exception& error) {
         std::cerr << "error: " << error.what() << '\n';
-        return kFailure;
+        return FAILURE;
     }
 }

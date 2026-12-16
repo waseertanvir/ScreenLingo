@@ -8,7 +8,7 @@ namespace screenlingo::gnome {
 namespace {
 
 // [found, appId, x, y, width, height]
-constexpr qsizetype kReplyFieldCount = 6;
+constexpr qsizetype REPLY_FIELD_COUNT = 6;
 
 // A plain method call rather than QDBusInterface, which is tied to the thread
 // that created it; scans run on a worker thread.
@@ -21,7 +21,7 @@ QDBusMessage callGetActiveWindow() {
 
 bool isValidReply(const QDBusMessage& reply) {
     return reply.type() == QDBusMessage::ReplyMessage &&
-           reply.arguments().size() == kReplyFieldCount;
+           reply.arguments().size() == REPLY_FIELD_COUNT;
 }
 
 }  // namespace

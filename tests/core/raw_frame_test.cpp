@@ -9,30 +9,30 @@ namespace {
 
 // A 2x2 frame with 2 padding bytes per row, in BGRx order:
 //   (blue, green) / (red, white)
-constexpr std::array<std::uint8_t, 20> kBgrxPixels{255, 0, 0,   0, 0,   255, 0,   0, 9, 9,  //
+constexpr std::array<std::uint8_t, 20> BGRX_PIXELS{255, 0, 0,   0, 0,   255, 0,   0, 9, 9,  //
                                                    0,   0, 255, 0, 255, 255, 255, 0, 9, 9};
 
 RawFrame bgrxFrame() {
-    return RawFrame{.pixels = kBgrxPixels,
+    return RawFrame{.pixels = BGRX_PIXELS,
                     .width = 2,
                     .height = 2,
                     .bytesPerLine = 10,
                     .order = ChannelOrder::Bgrx};
 }
 
-constexpr Rgba kBlue{.red = 0, .green = 0, .blue = 255, .alpha = 255};
-constexpr Rgba kGreen{.red = 0, .green = 255, .blue = 0, .alpha = 255};
-constexpr Rgba kRed{.red = 255, .green = 0, .blue = 0, .alpha = 255};
-constexpr Rgba kWhite{.red = 255, .green = 255, .blue = 255, .alpha = 255};
+constexpr Rgba BLUE{.red = 0, .green = 0, .blue = 255, .alpha = 255};
+constexpr Rgba GREEN{.red = 0, .green = 255, .blue = 0, .alpha = 255};
+constexpr Rgba RED{.red = 255, .green = 0, .blue = 0, .alpha = 255};
+constexpr Rgba WHITE{.red = 255, .green = 255, .blue = 255, .alpha = 255};
 
 TEST(CropToRgbaTest, ConvertsBgrxToOpaqueRgba) {
     const auto image = cropToRgba(bgrxFrame(), {.x = 0, .y = 0, .width = 2, .height = 2});
 
     ASSERT_TRUE(image.has_value());
-    EXPECT_EQ(image->pixel(0, 0), kBlue);
-    EXPECT_EQ(image->pixel(1, 0), kGreen);
-    EXPECT_EQ(image->pixel(0, 1), kRed);
-    EXPECT_EQ(image->pixel(1, 1), kWhite);
+    EXPECT_EQ(image->pixel(0, 0), BLUE);
+    EXPECT_EQ(image->pixel(1, 0), GREEN);
+    EXPECT_EQ(image->pixel(0, 1), RED);
+    EXPECT_EQ(image->pixel(1, 1), WHITE);
 }
 
 TEST(CropToRgbaTest, KeepsRgbxChannelsInPlace) {
@@ -42,7 +42,7 @@ TEST(CropToRgbaTest, KeepsRgbxChannelsInPlace) {
     const auto image = cropToRgba(frame, {.x = 0, .y = 0, .width = 1, .height = 1});
 
     ASSERT_TRUE(image.has_value());
-    EXPECT_EQ(image->pixel(0, 0), kRed);
+    EXPECT_EQ(image->pixel(0, 0), RED);
 }
 
 TEST(CropToRgbaTest, CopiesOnlyTheRequestedArea) {
@@ -50,7 +50,7 @@ TEST(CropToRgbaTest, CopiesOnlyTheRequestedArea) {
 
     ASSERT_TRUE(image.has_value());
     EXPECT_EQ(image->width(), 1);
-    EXPECT_EQ(image->pixel(0, 0), kWhite);
+    EXPECT_EQ(image->pixel(0, 0), WHITE);
 }
 
 TEST(CropToRgbaTest, ClipsAreasReachingPastTheFrame) {
@@ -59,7 +59,7 @@ TEST(CropToRgbaTest, ClipsAreasReachingPastTheFrame) {
     ASSERT_TRUE(image.has_value());
     EXPECT_EQ(image->width(), 1);
     EXPECT_EQ(image->height(), 2);
-    EXPECT_EQ(image->pixel(0, 1), kWhite);
+    EXPECT_EQ(image->pixel(0, 1), WHITE);
 }
 
 TEST(CropToRgbaTest, ReturnsNothingOutsideTheFrame) {

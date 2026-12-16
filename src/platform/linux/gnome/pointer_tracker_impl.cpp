@@ -7,7 +7,7 @@ namespace screenlingo::gnome {
 
 namespace {
 
-constexpr qsizetype kReplyFieldCount = 2;  // [x, y]
+constexpr qsizetype REPLY_FIELD_COUNT = 2;  // [x, y]
 
 }  // namespace
 
@@ -17,7 +17,7 @@ std::optional<Point> PointerTrackerImpl::pointer() {
         QStringLiteral("org.screenlingo.WindowTracker1"), QStringLiteral("GetPointer"));
     const auto reply = QDBusConnection::sessionBus().call(call);
     const auto fields = reply.arguments();
-    if (reply.type() != QDBusMessage::ReplyMessage || fields.size() != kReplyFieldCount) {
+    if (reply.type() != QDBusMessage::ReplyMessage || fields.size() != REPLY_FIELD_COUNT) {
         return std::nullopt;
     }
     return Point{.x = fields.at(0).toInt(), .y = fields.at(1).toInt()};

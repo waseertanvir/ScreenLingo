@@ -11,11 +11,12 @@ namespace {
 
 // Screens are full of icons, thumbnails and decorations that OCR turns into
 // low-confidence fragments; those are not worth translating.
-constexpr float kMinimumOcrConfidence = 60.0F;
-constexpr std::size_t kMinimumLetters = 3;
+constexpr float MINIMUM_OCR_CONFIDENCE = 60.0F;
+constexpr std::size_t MINIMUM_LETTERS = 3;
 
 bool isReadableText(const TextBlock& block) {
-    return block.confidence >= kMinimumOcrConfidence && countLetters(block.text) >= kMinimumLetters;
+    return block.confidence >= MINIMUM_OCR_CONFIDENCE &&
+           countLetters(block.text) >= MINIMUM_LETTERS;
 }
 
 }  // namespace

@@ -6,7 +6,7 @@
 
 namespace screenlingo {
 
-inline constexpr int kBytesPerPixel = 4;
+inline constexpr int BYTES_PER_PIXEL = 4;
 
 struct Rgba {
     std::uint8_t red = 0;

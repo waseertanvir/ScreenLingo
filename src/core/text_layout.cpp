@@ -9,11 +9,11 @@ namespace screenlingo {
 namespace {
 
 // Word gaps are about a third of a line height; column gutters are wider.
-constexpr double kMaxWordGapInLineHeights = 1.0;
+constexpr double MAX_WORD_GAP_IN_LINE_HEIGHTS = 1.0;
 // Typical line spacing is 0.2-0.5 line heights; paragraph and widget gaps are larger.
-constexpr double kMaxLineGapInLineHeights = 0.8;
+constexpr double MAX_LINE_GAP_IN_LINE_HEIGHTS = 0.8;
 // Headings next to body text usually differ by more than this.
-constexpr double kMaxHeightRatio = 1.5;
+constexpr double MAX_HEIGHT_RATIO = 1.5;
 
 int smallerHeight(const Rect& first, const Rect& second) {
     return std::min(first.height, second.height);
@@ -35,18 +35,18 @@ bool shareARow(const Rect& first, const Rect& second) {
 bool isWithinWordGap(const Rect& left, const Rect& right) {
     const int gap = right.x - left.right();
     const int height = largerHeight(left, right);
-    return gap >= -height / 2 && gap <= kMaxWordGapInLineHeights * height;
+    return gap >= -height / 2 && gap <= MAX_WORD_GAP_IN_LINE_HEIGHTS * height;
 }
 
 bool isCloseBelow(const Rect& upper, const Rect& lower) {
     const int gap = lower.y - upper.bottom();
     const int height = smallerHeight(upper, lower);
-    return gap >= -height / 2 && gap <= kMaxLineGapInLineHeights * height;
+    return gap >= -height / 2 && gap <= MAX_LINE_GAP_IN_LINE_HEIGHTS * height;
 }
 
 bool haveSimilarHeight(const Rect& first, const Rect& second) {
     const int smaller = smallerHeight(first, second);
-    return smaller > 0 && largerHeight(first, second) <= kMaxHeightRatio * smaller;
+    return smaller > 0 && largerHeight(first, second) <= MAX_HEIGHT_RATIO * smaller;
 }
 
 bool continuesLine(const TextLine& line, const TextLine& fragment) {

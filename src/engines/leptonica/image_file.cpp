@@ -10,7 +10,7 @@ namespace screenlingo::leptonica {
 
 namespace {
 
-constexpr std::uint8_t kOpaque = 255;
+constexpr std::uint8_t OPAQUE_ALPHA = 255;
 
 struct PixDeleter {
     void operator()(Pix* pix) const { pixDestroy(&pix); }
@@ -44,7 +44,7 @@ Rgba toRgba(l_uint32 word) {
     return Rgba{.red = static_cast<std::uint8_t>(red),
                 .green = static_cast<std::uint8_t>(green),
                 .blue = static_cast<std::uint8_t>(blue),
-                .alpha = kOpaque};
+                .alpha = OPAQUE_ALPHA};
 }
 
 Image copyToImage(Pix& rgb) {

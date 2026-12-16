@@ -12,7 +12,7 @@ std::size_t byteCount(int width, int height) {
         throw std::invalid_argument("image size must be positive, got " + std::to_string(width) +
                                     "x" + std::to_string(height));
     }
-    return static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * kBytesPerPixel;
+    return static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * BYTES_PER_PIXEL;
 }
 
 }  // namespace
@@ -24,7 +24,7 @@ ImageView Image::view() const {
     return ImageView{.pixels = pixels_,
                      .width = width_,
                      .height = height_,
-                     .bytesPerLine = width_ * kBytesPerPixel};
+                     .bytesPerLine = width_ * BYTES_PER_PIXEL};
 }
 
 Rgba Image::pixel(int x, int y) const {
@@ -44,7 +44,7 @@ void Image::setPixel(int x, int y, Rgba color) {
 }
 
 std::span<std::uint8_t> Image::row(int y) {
-    const auto rowBytes = static_cast<std::size_t>(width_) * kBytesPerPixel;
+    const auto rowBytes = static_cast<std::size_t>(width_) * BYTES_PER_PIXEL;
     return std::span{pixels_}.subspan(offsetOf(0, y), rowBytes);
 }
 
@@ -55,7 +55,7 @@ std::size_t Image::offsetOf(int x, int y) const {
     }
     return (static_cast<std::size_t>(y) * static_cast<std::size_t>(width_) +
             static_cast<std::size_t>(x)) *
-           kBytesPerPixel;
+           BYTES_PER_PIXEL;
 }
 
 }  // namespace screenlingo
