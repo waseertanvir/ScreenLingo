@@ -1,6 +1,8 @@
 #include "cli/command_line.h"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <utility>
 
 namespace screenlingo::cli {
@@ -30,6 +32,39 @@ private:
     std::span<const std::string_view> remaining_;
 };
 
+std::chrono::seconds parseSeconds(std::string_view text) {
+    int seconds = 0;
+    const char* last = std::to_address(text.end());
+    const auto [end, error] = std::from_chars(std::to_address(text.begin()), last, seconds);
+    if (error != std::errc{} || end != last || seconds < 0) {
+        throw UsageError("--delay needs a whole number of seconds, got " + std::string{text});
+    }
+    return std::chrono::seconds{seconds};
+}
+
+struct ValueOption {
+    std::string_view name;
+    void (*apply)(Options& options, std::string_view value);
+};
+
+constexpr std::array kValueOptions{
+    ValueOption{
+        .name = "--models",
+        .apply = [](Options& options, std::string_view value) { options.modelDirectory = value; }},
+    ValueOption{
+        .name = "--state",
+        .apply = [](Options& options, std::string_view value) { options.stateDirectory = value; }},
+    ValueOption{
+        .name = "--ocr-model",
+        .apply = [](Options& options, std::string_view value) { options.ocrModel = value; }},
+    ValueOption{
+        .name = "--target",
+        .apply = [](Options& options, std::string_view value) { options.targetLanguage = value; }},
+    ValueOption{.name = "--delay",
+                .apply = [](Options& options,
+                            std::string_view value) { options.delay = parseSeconds(value); }},
+};
+
 bool isOption(std::string_view argument) {
     return argument.starts_with("--");
 }
@@ -42,14 +77,26 @@ void setImage(Options& options, std::string_view argument) {
 }
 
 void applyOption(Options& options, std::string_view option, ArgumentReader& reader) {
-    if (option == "--models") {
-        options.modelDirectory = reader.valueFor(option);
-    } else if (option == "--ocr-model") {
-        options.ocrModel = reader.valueFor(option);
-    } else if (option == "--target") {
-        options.targetLanguage = reader.valueFor(option);
-    } else {
-        throw UsageError("unknown option " + std::string{option});
+    if (option == "--screen") {
+        options.source = InputSource::Screen;
+        return;
+    }
+    for (const auto& valueOption : kValueOptions) {
+        if (valueOption.name == option) {
+            valueOption.apply(options, reader.valueFor(option));
+            return;
+        }
+    }
+    throw UsageError("unknown option " + std::string{option});
+}
+
+void requireOneInput(const Options& options) {
+    const bool hasImage = !options.image.empty();
+    if (options.source == InputSource::Screen && hasImage) {
+        throw UsageError("give either an image or --screen, not both");
+    }
+    if (options.source == InputSource::ImageFile && !hasImage) {
+        throw UsageError("no image given");
     }
 }
 
@@ -73,20 +120,23 @@ Options parseCommandLine(std::span<const std::string_view> arguments, Options de
             setImage(options, argument);
         }
     }
-    if (options.image.empty()) {
-        throw UsageError("no image given");
-    }
+    requireOneInput(options);
     return options;
 }
 
 std::string usage() {
     return "usage: screenlingo-cli [options] IMAGE\n"
+           "       screenlingo-cli [options] --screen\n"
            "\n"
-           "Recognizes the text in IMAGE and prints each text block with its bounding box,\n"
-           "its language and, for foreign text, its translation.\n"
+           "Recognizes the text in IMAGE, or in the active window with --screen, and prints\n"
+           "each text block with its position, its language and, for foreign text, its\n"
+           "translation.\n"
            "\n"
            "options:\n"
+           "  --screen           scan the active window instead of an image file\n"
+           "  --delay SECONDS    wait before scanning, to switch to another window\n"
            "  --models DIR       model directory (default: the per-user data directory)\n"
+           "  --state DIR        where to keep the screen-sharing permission token\n"
            "  --ocr-model NAME   Tesseract model to use (default: script/Latin)\n"
            "  --target LANG      language to translate into (default: the system language)\n"
            "  -h, --help         show this help\n";

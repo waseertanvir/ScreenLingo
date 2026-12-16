@@ -4,10 +4,15 @@ endif()
 
 add_library(screenlingo_core STATIC
   core/block_translator.cpp
-  core/text_layout.cpp
+  core/chip_layout.cpp
   core/geometry.cpp
   core/image.cpp
-  core/text.cpp)
+  core/overlay.cpp
+  core/raw_frame.cpp
+  core/scan_pipeline.cpp
+  core/screen_capture.cpp
+  core/text.cpp
+  core/text_layout.cpp)
 target_include_directories(screenlingo_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 screenlingo_enable_warnings(screenlingo_core)
 
@@ -47,12 +52,36 @@ set_target_properties(screenlingo_bergamot PROPERTIES
 target_link_options(screenlingo_bergamot PRIVATE LINKER:--exclude-libs,ALL)
 screenlingo_enable_warnings(screenlingo_bergamot)
 
+add_library(screenlingo_engines STATIC engines/engine_set.cpp)
+target_link_libraries(screenlingo_engines PUBLIC
+  screenlingo_core screenlingo_tesseract screenlingo_cld3 screenlingo_bergamot)
+screenlingo_enable_warnings(screenlingo_engines)
+
 add_library(screenlingo_platform STATIC
   platform/linux/data_directory.cpp
   platform/linux/process_hardening.cpp
   platform/linux/system_language.cpp)
 target_include_directories(screenlingo_platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 screenlingo_enable_warnings(screenlingo_platform)
+
+# Window tracking and screen capture. Wayland goes through xdg-desktop-portal
+# (Qt D-Bus) and PipeWire; X11 through xcb. GNOME needs the bundled extension
+# to know the focused window.
+add_library(screenlingo_desktop STATIC
+  platform/linux/desktop_session.cpp
+  platform/linux/gnome/window_tracker_impl.cpp
+  platform/linux/wayland/pipewire_stream.cpp
+  platform/linux/wayland/portal_request.cpp
+  platform/linux/wayland/portal_screen_cast.cpp
+  platform/linux/wayland/screen_capture_impl.cpp
+  platform/linux/x11/connection.cpp
+  platform/linux/x11/screen_capture_impl.cpp
+  platform/linux/x11/window_tracker_impl.cpp)
+set_target_properties(screenlingo_desktop PROPERTIES AUTOMOC ON)
+target_link_libraries(screenlingo_desktop
+  PUBLIC screenlingo_core screenlingo_platform
+  PRIVATE Qt6::Core Qt6::DBus PkgConfig::PipeWire PkgConfig::Xcb)
+screenlingo_enable_warnings(screenlingo_desktop)
 
 add_library(screenlingo_cli_lib STATIC
   cli/block_format.cpp
@@ -62,6 +91,20 @@ screenlingo_enable_warnings(screenlingo_cli_lib)
 
 add_executable(screenlingo-cli cli/main.cpp)
 target_link_libraries(screenlingo-cli PRIVATE
-  screenlingo_cli_lib screenlingo_leptonica screenlingo_tesseract screenlingo_cld3
-  screenlingo_bergamot screenlingo_platform)
+  screenlingo_cli_lib screenlingo_engines screenlingo_leptonica screenlingo_desktop
+  screenlingo_platform Qt6::Core)
 screenlingo_enable_warnings(screenlingo-cli)
+
+# The overlay: translucent, click-through chip windows.
+add_library(screenlingo_ui STATIC
+  ui/chip_window.cpp
+  ui/overlay_impl.cpp)
+target_link_libraries(screenlingo_ui PUBLIC screenlingo_core Qt6::Widgets)
+screenlingo_enable_warnings(screenlingo_ui)
+
+add_executable(screenlingo
+  app/main.cpp
+  app/scan_loop.cpp)
+target_link_libraries(screenlingo PRIVATE
+  screenlingo_ui screenlingo_engines screenlingo_desktop screenlingo_platform Qt6::Widgets)
+screenlingo_enable_warnings(screenlingo)

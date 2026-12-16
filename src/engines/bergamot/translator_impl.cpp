@@ -6,7 +6,9 @@
 #include <translator/service.h>
 #include <translator/translation_model.h>
 
+#include <algorithm>
 #include <format>
+#include <iterator>
 #include <stdexcept>
 
 namespace screenlingo::bergamot {
@@ -94,17 +96,26 @@ std::vector<std::string> TranslatorImpl::translate(std::span<const std::string> 
 std::shared_ptr<marian::bergamot::TranslationModel> TranslatorImpl::modelFor(
     const LanguagePair& pair) {
     const auto key = pairKey(pair);
-    if (const auto loaded = loadedModels_.find(key); loaded != loadedModels_.end()) {
-        return loaded->second;
+    const auto loaded = std::ranges::find(loadedModels_, key, &LoadedModel::key);
+    if (loaded != loadedModels_.end()) {
+        std::rotate(loaded, std::next(loaded), loadedModels_.end());
+        return loadedModels_.back().model;
     }
+    if (loadedModels_.size() == kMaxLoadedModels) {
+        loadedModels_.erase(loadedModels_.begin());
+    }
+    loadedModels_.push_back({.key = key, .model = loadModel(pair)});
+    return loadedModels_.back().model;
+}
+
+std::shared_ptr<marian::bergamot::TranslationModel> TranslatorImpl::loadModel(
+    const LanguagePair& pair) const {
     const auto files = catalog_.find(pair);
     if (!files) {
-        throw std::invalid_argument("no translation model installed for " + key);
+        throw std::invalid_argument("no translation model installed for " + pairKey(pair));
     }
-    auto model = std::make_shared<marian::bergamot::TranslationModel>(
+    return std::make_shared<marian::bergamot::TranslationModel>(
         marian::bergamot::parseOptionsFromString(modelConfig(*files), /*validate=*/false));
-    loadedModels_.emplace(key, model);
-    return model;
 }
 
 }  // namespace screenlingo::bergamot

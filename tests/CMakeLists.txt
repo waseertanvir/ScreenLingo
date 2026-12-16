@@ -6,9 +6,12 @@ set(SCREENLINGO_TEST_MODELS_DIR "${PROJECT_SOURCE_DIR}/build/models"
 
 add_executable(screenlingo_tests
   core/block_translator_test.cpp
-  core/text_layout_test.cpp
+  core/chip_layout_test.cpp
   core/geometry_test.cpp
   core/image_test.cpp
+  core/raw_frame_test.cpp
+  core/scan_pipeline_test.cpp
+  core/text_layout_test.cpp
   core/text_test.cpp
   cli/block_format_test.cpp
   cli/command_line_test.cpp

@@ -1,0 +1,26 @@
+#pragma once
+
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "core/screen_capture.h"
+#include "core/window_tracker.h"
+
+namespace screenlingo::platform {
+
+struct DesktopSession {
+    std::unique_ptr<WindowTracker> windows{};
+    std::unique_ptr<ScreenCapture> capture{};
+    // Limitations the user should know about, e.g. a missing helper.
+    std::vector<std::string> warnings{};
+};
+
+[[nodiscard]] bool isWaylandSession();
+
+// Connects to the running desktop. On Wayland this may ask the user, once,
+// which screens to share; it needs a running Qt application object.
+DesktopSession openDesktopSession(const std::filesystem::path& stateDirectory);
+
+}  // namespace screenlingo::platform

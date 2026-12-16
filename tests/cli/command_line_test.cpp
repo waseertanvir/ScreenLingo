@@ -35,6 +35,24 @@ TEST(CommandLineTest, AcceptsOptionsBeforeOrAfterTheImage) {
     EXPECT_EQ(options.targetLanguage, "fr");
 }
 
+TEST(CommandLineTest, ScansTheScreenInsteadOfAnImage) {
+    const auto options = parse({"--screen", "--delay", "3", "--state", "/s"});
+
+    EXPECT_EQ(options.source, InputSource::Screen);
+    EXPECT_TRUE(options.image.empty());
+    EXPECT_EQ(options.delay, std::chrono::seconds{3});
+    EXPECT_EQ(options.stateDirectory, "/s");
+}
+
+TEST(CommandLineTest, RejectsAnImageTogetherWithScreen) {
+    EXPECT_THROW((void)parse({"--screen", "page.png"}), UsageError);
+}
+
+TEST(CommandLineTest, RejectsADelayThatIsNotWholeSeconds) {
+    EXPECT_THROW((void)parse({"--screen", "--delay", "1.5"}), UsageError);
+    EXPECT_THROW((void)parse({"--screen", "--delay", "-2"}), UsageError);
+}
+
 TEST(CommandLineTest, RejectsMissingImage) {
     EXPECT_THROW((void)parse({"--models", "/m"}), UsageError);
 }

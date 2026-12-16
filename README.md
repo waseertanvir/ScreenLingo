@@ -15,7 +15,13 @@ current milestone can do and how to build and run it.
 
 ```sh
 sudo apt install -y build-essential ninja-build clang-format clang-tidy \
-    curl zip unzip tar autoconf autoconf-archive automake libtool bison pkg-config
+    curl zip unzip tar autoconf autoconf-archive automake libtool bison pkg-config \
+    libpipewire-0.3-dev libdbus-1-dev libfontconfig-dev libfreetype-dev \
+    libx11-xcb-dev libxkbcommon-x11-dev libxcb-util-dev libxcb-cursor-dev \
+    libxcb-damage0-dev libxcb-xinput-dev libxcb-composite0-dev libxcb-shape0-dev \
+    libxcb-xfixes0-dev libxcb-randr0-dev libxcb-render0-dev libxcb-render-util0-dev \
+    libxcb-shm0-dev libxcb-sync-dev libxcb-xkb-dev libxcb-icccm4-dev libxcb-image0-dev \
+    libxcb-keysyms1-dev
 
 git clone https://github.com/microsoft/vcpkg.git ~/vcpkg
 git -C ~/vcpkg checkout 2026.10.16
@@ -39,6 +45,10 @@ To keep vcpkg's downloads and binary cache somewhere specific, also set
 | Leptonica | 1.87.0 | Tesseract's image library; also decodes image files for the CLI. |
 | CLD3 | 3.0.14 | Language detection (brings protobuf 6.33). |
 | bergamot-translator | main @ 9271618 (2024-05-12) | Offline translation, the engine Firefox uses. Built from `ports/bergamot-translator`, see below. |
+| Qt | 6.11.2 | Overlay windows and the D-Bus calls to the screen-cast portal. Built with only core, GUI, widgets, D-Bus and xcb: no networking, OpenSSL, SQL or OpenGL. |
+| dbus | 1.16.2 | Qt's D-Bus backend; built without its systemd feature, which would pull in libsystemd. |
+| PipeWire (system) | 1.x | Receives screen-cast frames on Wayland. Part of the desktop, so taken from the system. |
+| xcb (system) | 1.17 | X11 capture and window tracking, and Qt's X11 backend. Taken from the system, as vcpkg recommends. |
 | GoogleTest | 1.18.0 | Tests only (`tests` manifest feature). |
 
 ### How bergamot-translator is built
@@ -159,6 +169,65 @@ Measured on the 1200x420 test image above (Release, Ryzen 7 9700F): 0.56 s and
 translation models loaded at once; keeping only recently used models loaded
 comes with the change detection milestone.
 
+## Proof of concept: live overlay on Linux (milestones 3 and 4)
+
+`screenlingo` watches the screen and shows translations next to foreign text.
+`screenlingo-cli --screen` does a single scan and prints what it found.
+
+```sh
+cmake --preset release && cmake --build --preset release
+./build/release/src/screenlingo-cli --screen --models build/models   # one scan, printed
+./build/release/src/screenlingo --models build/models                # live overlay
+```
+
+The first run asks, through GNOME's screen-sharing dialog, which screen to
+share. The portal's restore token is kept in `~/.local/state/screenlingo`
+(or `--state DIR`), so later runs skip the dialog.
+
+### What it does
+
+- **Capture.** On Wayland, through xdg-desktop-portal's ScreenCast API and
+  PipeWire (`src/platform/linux/wayland`). Frames arrive only when the screen
+  changes and at most 5 a second, and stay in memory. On X11, xcb reads the
+  root window directly.
+- **Active window.** GNOME on Wayland does not tell applications which
+  window is focused or where it is, so a small GNOME Shell extension does
+  (`extras/gnome-shell-extension`). It shares only the application ID and
+  window rectangle, on the local session bus. Without it the whole first
+  monitor is scanned.
+- **Filtering.** Blocks with OCR confidence below 60% or fewer than three
+  letters are skipped (icons, thumbnails), and a translation that changes
+  nothing (short English labels misdetected as another language) gets no chip.
+- **Overlay.** Each translated block gets a frameless, translucent,
+  always-on-top window below it, flipped above it near the bottom of the
+  screen. The block nearest the pointer shows the full translation and lets
+  clicks through; the others show a small dot that expands on hover. GNOME
+  has no blur for application windows, so chips use a dark translucent
+  background. On Wayland the overlay runs through XWayland, because only X11
+  lets a window choose its own screen position.
+- **Memory.** Crash dumps are disabled at startup; once screen sharing is set
+  up the process is also marked non-dumpable. That is not done earlier
+  because the portal identifies callers through `/proc`. At most two
+  translation models stay loaded.
+
+### Installing the GNOME Shell extension
+
+```sh
+scripts/install_gnome_extension.sh
+```
+
+GNOME on Wayland loads newly installed extensions only after logging out and
+back in; then run `gnome-extensions enable screenlingo@waseertanvir.github.io`
+if the script could not enable it.
+
+### Known limitations
+
+Measured on a 2560x1440 monitor without the extension (Release, Ryzen 7 9700F):
+one scan of the whole monitor takes about 17 s and the process peaks around
+1.2 GB. The app rescans every 2 s (`--interval`) whether or not anything
+changed, and has no tray icon yet; stop it with Ctrl+C. Scanning only the
+active window, scanning only after changes, and caching are the next steps.
+
 ## Building, testing and linting
 
 | Preset | What it does |
@@ -190,8 +259,11 @@ CPU use and its resident, peak and proportional memory.
 ```
 src/core/       pipeline types and logic; no OS or third-party headers
 src/engines/    third-party engines behind core interfaces (tesseract/, leptonica/, cld3/, bergamot/)
-src/platform/   OS-specific code (linux/ so far)
+src/platform/   OS-specific code (linux/ so far): capture, window tracking, paths
+src/ui/         Qt overlay windows
+src/app/        the overlay application
 src/cli/        the command-line tool
+extras/         the GNOME Shell extension
 tests/          GoogleTest suites and fixture images
 ports/          vcpkg overlay ports
 models/         pinned model URLs and checksums

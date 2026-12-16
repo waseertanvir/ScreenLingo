@@ -37,6 +37,9 @@ public:
     [[nodiscard]] Rgba pixel(int x, int y) const;
     void setPixel(int x, int y, Rgba color);
 
+    // The bytes of one row, for converting whole frames quickly.
+    [[nodiscard]] std::span<std::uint8_t> row(int y);
+
 private:
     [[nodiscard]] std::size_t offsetOf(int x, int y) const;
 

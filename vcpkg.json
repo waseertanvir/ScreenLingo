@@ -5,7 +5,28 @@
   "dependencies": [
     "bergamot-translator",
     "cld3",
+    {
+      "name": "dbus",
+      "default-features": false
+    },
     "leptonica",
+    {
+      "name": "qtbase",
+      "default-features": false,
+      "features": [
+        "dbus",
+        "fontconfig",
+        "freetype",
+        "gui",
+        "harfbuzz",
+        "png",
+        "thread",
+        "widgets",
+        "xcb",
+        "xcb-xlib",
+        "xkbcommon-x11"
+      ]
+    },
     "tesseract"
   ],
   "features": {
@@ -24,6 +45,10 @@
     {
       "name": "gtest",
       "version": "1.18.0"
+    },
+    {
+      "name": "qtbase",
+      "version": "6.11.2"
     }
   ]
 }

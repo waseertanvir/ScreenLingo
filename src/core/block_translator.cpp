@@ -4,6 +4,8 @@
 #include <set>
 #include <utility>
 
+#include "core/text.h"
+
 namespace screenlingo {
 
 namespace {
@@ -23,6 +25,16 @@ std::set<std::string> languagesAwaitingTranslation(const std::vector<TranslatedB
         }
     }
     return languages;
+}
+
+// Short labels are often misdetected ("Comments" as French). If translating
+// changed nothing, the text was already in the target language.
+void recordTranslation(TranslatedBlock& block, std::string translation) {
+    if (sameWording(block.block.text, translation)) {
+        block.outcome = Outcome::AlreadyInTarget;
+        return;
+    }
+    block.translation = std::move(translation);
 }
 
 std::vector<TranslatedBlock*> blocksIn(std::vector<TranslatedBlock>& blocks,
@@ -94,7 +106,7 @@ bool BlockTranslator::translateLanguage(std::vector<TranslatedBlock>& blocks,
         return false;
     }
     for (std::size_t index = 0; index < pending.size(); ++index) {
-        pending[index]->translation = std::move(translations[index]);
+        recordTranslation(*pending[index], std::move(translations[index]));
     }
     return true;
 }

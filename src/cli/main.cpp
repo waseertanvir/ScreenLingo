@@ -1,17 +1,20 @@
+#include <QCoreApplication>
+
 #include <exception>
+#include <format>
 #include <iostream>
 #include <span>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include "cli/block_format.h"
 #include "cli/command_line.h"
-#include "core/block_translator.h"
-#include "engines/bergamot/translator_factory.h"
-#include "engines/cld3/language_detector_impl.h"
+#include "core/scan_pipeline.h"
+#include "engines/engine_set.h"
 #include "engines/leptonica/image_file.h"
-#include "engines/tesseract/ocr_engine_impl.h"
 #include "platform/data_directory.h"
+#include "platform/desktop_session.h"
 #include "platform/process_hardening.h"
 #include "platform/system_language.h"
 
@@ -25,24 +28,49 @@ constexpr int kUsageFailure = 2;
 cli::Options defaultOptions() {
     cli::Options defaults;
     defaults.modelDirectory = platform::defaultModelDirectory();
+    defaults.stateDirectory = platform::defaultStateDirectory();
     defaults.targetLanguage = platform::systemLanguage();
     return defaults;
 }
 
-std::vector<TextBlock> recognizeText(const cli::Options& options) {
-    const auto image = leptonica::loadImageFile(options.image);
-    tesseract::OcrEngineImpl ocr{
-        {.directory = options.modelDirectory / "tesseract", .name = options.ocrModel}};
-    return ocr.recognize(image.view(), std::stop_token{});
+EngineSettings engineSettings(const cli::Options& options) {
+    return EngineSettings{.modelDirectory = options.modelDirectory,
+                          .ocrModel = options.ocrModel,
+                          .translation = {.targetLanguage = options.targetLanguage}};
 }
 
-std::vector<TranslatedBlock> translateBlocks(const cli::Options& options,
-                                             std::span<const TextBlock> blocks) {
-    cld3::LanguageDetectorImpl detector;
-    const auto translator = bergamot::makeTranslator(options.modelDirectory);
-    BlockTranslator blockTranslator{detector, *translator,
-                                    TranslationSettings{.targetLanguage = options.targetLanguage}};
-    return blockTranslator.translate(blocks, std::stop_token{});
+void printImageFile(const cli::Options& options) {
+    platform::protectProcessMemory();
+    EngineSet engines{engineSettings(options)};
+    const auto image = leptonica::loadImageFile(options.image);
+    const auto blocks = engines.ocr().recognize(image.view(), std::stop_token{});
+    std::cout << cli::formatBlocks(engines.blockTranslator().translate(blocks, std::stop_token{}));
+}
+
+std::string describeScannedArea(const ScanResult& result) {
+    const auto& area = result.area;
+    const auto where = std::format("x={} y={} w={} h={}", area.x, area.y, area.width, area.height);
+    if (result.window) {
+        return std::format("window {}  {}\n\n", result.window->appId, where);
+    }
+    return std::format("monitor  {} (active window unknown)\n\n", where);
+}
+
+void printScreen(const cli::Options& options) {
+    auto session = platform::openDesktopSession(options.stateDirectory);
+    platform::protectProcessMemory();
+    for (const auto& warning : session.warnings) {
+        std::cerr << "warning: " << warning << '\n';
+    }
+    std::this_thread::sleep_for(options.delay);
+    EngineSet engines{engineSettings(options)};
+    ScanPipeline pipeline{*session.windows, *session.capture, engines.ocr(),
+                          engines.blockTranslator()};
+    const auto result = pipeline.scan(std::stop_token{});
+    if (!result) {
+        throw std::runtime_error("nothing could be captured");
+    }
+    std::cout << describeScannedArea(*result) << cli::formatBlocks(result->blocks);
 }
 
 int run(std::span<const std::string_view> arguments) {
@@ -51,8 +79,11 @@ int run(std::span<const std::string_view> arguments) {
         return kSuccess;
     }
     const auto options = cli::parseCommandLine(arguments, defaultOptions());
-    const auto blocks = recognizeText(options);
-    std::cout << cli::formatBlocks(translateBlocks(options, blocks));
+    if (options.source == cli::InputSource::Screen) {
+        printScreen(options);
+    } else {
+        printImageFile(options);
+    }
     return kSuccess;
 }
 
@@ -62,6 +93,8 @@ int run(std::span<const std::string_view> arguments) {
 int main(int argc, char* argv[]) {
     using namespace screenlingo;
     platform::disableCoreDumps();
+    // The screen-cast portal answers through D-Bus signals, which need Qt's event loop.
+    const QCoreApplication application{argc, argv};
     const auto rawArguments = std::span{argv, static_cast<std::size_t>(argc)}.subspan(1);
     const std::vector<std::string_view> arguments{rawArguments.begin(), rawArguments.end()};
     try {

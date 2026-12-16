@@ -1,0 +1,7 @@
+{
+  "uuid": "screenlingo@waseertanvir.github.io",
+  "name": "ScreenLingo window tracker",
+  "description": "Tells the ScreenLingo on-screen translator which window has focus and where it is, so it can translate just that window. Only the application ID and window rectangle are shared, never titles or contents, and only on the local session bus.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/waseertanvir/ScreenLingo"
+}

@@ -1,0 +1,51 @@
+#include "platform/desktop_session.h"
+
+#include <cstdlib>
+#include <string_view>
+
+#include "platform/linux/gnome/window_tracker_impl.h"
+#include "platform/linux/wayland/screen_capture_impl.h"
+#include "platform/linux/x11/screen_capture_impl.h"
+#include "platform/linux/x11/window_tracker_impl.h"
+
+namespace screenlingo::platform {
+
+namespace {
+
+class UnknownWindowTracker final : public WindowTracker {
+public:
+    std::optional<WindowInfo> activeWindow() override { return std::nullopt; }
+};
+
+DesktopSession openWaylandSession(const std::filesystem::path& stateDirectory) {
+    DesktopSession session{.capture = std::make_unique<wayland::ScreenCaptureImpl>(
+                               stateDirectory / "screencast-restore-token")};
+    if (gnome::WindowTrackerImpl::available()) {
+        session.windows = std::make_unique<gnome::WindowTrackerImpl>();
+    } else {
+        session.windows = std::make_unique<UnknownWindowTracker>();
+        session.warnings.emplace_back(
+            "the ScreenLingo GNOME Shell extension is not running, so the focused window is "
+            "unknown and whole monitors are scanned instead (see "
+            "scripts/install_gnome_extension.sh)");
+    }
+    return session;
+}
+
+DesktopSession openX11Session() {
+    return DesktopSession{.windows = std::make_unique<x11::WindowTrackerImpl>(),
+                          .capture = std::make_unique<x11::ScreenCaptureImpl>()};
+}
+
+}  // namespace
+
+bool isWaylandSession() {
+    const char* type = std::getenv("XDG_SESSION_TYPE");  // NOLINT(concurrency-mt-unsafe)
+    return type != nullptr && std::string_view{type} == "wayland";
+}
+
+DesktopSession openDesktopSession(const std::filesystem::path& stateDirectory) {
+    return isWaylandSession() ? openWaylandSession(stateDirectory) : openX11Session();
+}
+
+}  // namespace screenlingo::platform

@@ -13,18 +13,23 @@ std::filesystem::path environmentPath(const char* name) {
     return value == nullptr ? std::filesystem::path{} : std::filesystem::path{value};
 }
 
-std::filesystem::path userDataDirectory() {
-    auto xdgDataHome = environmentPath("XDG_DATA_HOME");
-    if (!xdgDataHome.empty()) {
-        return xdgDataHome;
+// The XDG base directory in variable, or its default below the home directory.
+std::filesystem::path xdgDirectory(const char* variable, const std::filesystem::path& fallback) {
+    auto configured = environmentPath(variable);
+    if (!configured.empty()) {
+        return configured;
     }
-    return environmentPath("HOME") / ".local" / "share";
+    return environmentPath("HOME") / fallback;
 }
 
 }  // namespace
 
 std::filesystem::path defaultModelDirectory() {
-    return userDataDirectory() / "screenlingo" / "models";
+    return xdgDirectory("XDG_DATA_HOME", ".local/share") / "screenlingo" / "models";
+}
+
+std::filesystem::path defaultStateDirectory() {
+    return xdgDirectory("XDG_STATE_HOME", ".local/state") / "screenlingo";
 }
 
 }  // namespace screenlingo::platform

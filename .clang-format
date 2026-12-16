@@ -14,6 +14,9 @@ IncludeCategories:
   # Library and system headers with a directory, e.g. <tesseract/baseapi.h>, <sys/prctl.h>.
   - Regex: '^<.+/.+>$'
     Priority: 2
+  # Qt's class headers, e.g. <QWidget>, and C system headers, e.g. <unistd.h>.
+  - Regex: '^<(Q[A-Za-z]+|[a-z_]+\.h)>$'
+    Priority: 2
   - Regex: '^<[a-z_]+>$'
     Priority: 3
   - Regex: '^"'

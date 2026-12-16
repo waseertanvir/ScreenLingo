@@ -43,6 +43,11 @@ void Image::setPixel(int x, int y, Rgba color) {
     pixels_.at(offset + 3) = color.alpha;
 }
 
+std::span<std::uint8_t> Image::row(int y) {
+    const auto rowBytes = static_cast<std::size_t>(width_) * kBytesPerPixel;
+    return std::span{pixels_}.subspan(offsetOf(0, y), rowBytes);
+}
+
 std::size_t Image::offsetOf(int x, int y) const {
     if (x < 0 || y < 0 || x >= width_ || y >= height_) {
         throw std::out_of_range("pixel (" + std::to_string(x) + ", " + std::to_string(y) +

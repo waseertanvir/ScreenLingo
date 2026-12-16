@@ -69,7 +69,9 @@ set(BUILD_DIR "${CURRENT_BUILDTREES_DIR}/${TARGET_TRIPLET}-rel")
 foreach(library IN ITEMS bergamot-translator marian ssplit sentencepiece_train sentencepiece intgemm onnx-sgemm pcre2-8)
     file(GLOB_RECURSE found LIST_DIRECTORIES false "${BUILD_DIR}/lib${library}.a")
     list(GET found 0 first)
-    file(INSTALL "${first}" DESTINATION "${CURRENT_PACKAGES_DIR}/lib")
+    # Private copies (PCRE2, SentencePiece, ...) go in their own folder so they
+    # never collide with the regular vcpkg ports of the same libraries.
+    file(INSTALL "${first}" DESTINATION "${CURRENT_PACKAGES_DIR}/lib/bergamot")
 endforeach()
 
 function(install_headers source destination)
