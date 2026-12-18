@@ -19,7 +19,9 @@ struct DesktopSession {
     std::vector<std::string> warnings{};
 };
 
-[[nodiscard]] bool isWaylandSession();
+// Adjusts how Qt draws windows so the overlay can place chips at exact screen
+// positions. Call before the QApplication is created.
+void prepareOverlayPlatform();
 
 // Connects to the running desktop. On Wayland this may ask the user, once,
 // which screens to share; it needs a running Qt application object.

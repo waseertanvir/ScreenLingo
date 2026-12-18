@@ -46,6 +46,31 @@ vcpkg_replace_string("${MARIAN}/src/CMakeLists.txt"
     "add_custom_command(OUTPUT \${CMAKE_CURRENT_SOURCE_DIR}/common/git_revision.h"
     "add_custom_command(OUTPUT \${CMAKE_CURRENT_BINARY_DIR}/unused_git_revision.h")
 
+if(VCPKG_TARGET_IS_WINDOWS)
+    # Marian, bergamot and SentencePiece force the static C runtime (/MT) and
+    # link-time code generation. ScreenLingo and every other vcpkg library use
+    # the DLL runtime (/MD), and a library mixing the two will not link.
+    foreach(cmake_file IN ITEMS
+            "${SOURCE_PATH}/CMakeLists.txt"
+            "${MARIAN}/CMakeLists.txt")
+        vcpkg_replace_string("${cmake_file}" "/MT " "/MD ")
+        vcpkg_replace_string("${cmake_file}" "/MTd " "/MDd ")
+        vcpkg_replace_string("${cmake_file}" " /GL " " ")
+        vcpkg_replace_string("${cmake_file}" "/LTCG:incremental" "")
+        vcpkg_replace_string("${cmake_file}" " /NODEFAULTLIB:MSVCRTD\")" "\")")
+        vcpkg_replace_string("${cmake_file}" " /NODEFAULTLIB:MSVCRT\")" "\")")
+    endforeach()
+    vcpkg_replace_string("${MARIAN}/src/3rd_party/sentencepiece/CMakeLists.txt"
+        "string(REPLACE \"/MD\" \"/MT\"" "string(REPLACE \"/MD\" \"/MD\"")
+    # ssplit links PCRE2 statically, expecting the library to be called
+    # pcre2-8.lib, and its sources must say so before including pcre2.h.
+    set(SSPLIT "${SOURCE_PATH}/3rd_party/ssplit-cpp")
+    vcpkg_replace_string("${SSPLIT}/src/3rd-party/pcre2-10.39/CMakeLists.txt"
+        "PROPERTIES OUTPUT_NAME pcre2-8-static" "PROPERTIES OUTPUT_NAME pcre2-8")
+    vcpkg_replace_string("${SSPLIT}/src/ssplit/regex.h"
+        "#define PCRE2_CODE_UNIT_WIDTH 8" "#define PCRE2_STATIC\n#define PCRE2_CODE_UNIT_WIDTH 8")
+endif()
+
 # The bundled PCRE2 is configured by a nested CMake run that does not see
 # command-line cache variables, so the CMake 4 compatibility floor goes in the environment.
 set(ENV{CMAKE_POLICY_VERSION_MINIMUM} 3.5)
@@ -66,8 +91,13 @@ vcpkg_cmake_build()
 
 set(BUILD_DIR "${CURRENT_BUILDTREES_DIR}/${TARGET_TRIPLET}-rel")
 
+# MSVC names static libraries "name.lib" and PCRE2 calls its own "pcre2-8-static.lib".
 foreach(library IN ITEMS bergamot-translator marian ssplit sentencepiece_train sentencepiece intgemm onnx-sgemm pcre2-8)
-    file(GLOB_RECURSE found LIST_DIRECTORIES false "${BUILD_DIR}/lib${library}.a")
+    file(GLOB_RECURSE found LIST_DIRECTORIES false
+        "${BUILD_DIR}/lib${library}.a" "${BUILD_DIR}/${library}.lib" "${BUILD_DIR}/${library}-static.lib")
+    if(NOT found)
+        message(FATAL_ERROR "bergamot build produced no ${library} library")
+    endif()
     list(GET found 0 first)
     # Private copies (PCRE2, SentencePiece, ...) go in their own folder so they
     # never collide with the regular vcpkg ports of the same libraries.

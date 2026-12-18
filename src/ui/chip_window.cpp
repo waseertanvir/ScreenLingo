@@ -14,12 +14,16 @@ namespace screenlingo::ui {
 
 namespace {
 
-constexpr int FONT_PIXEL_SIZE = 16;
+constexpr int FONT_PIXEL_SIZE = 21;
 constexpr int PADDING = 8;
 constexpr int MINIMUM_TEXT_WIDTH = 160;
 constexpr int MAXIMUM_TEXT_WIDTH = 560;
 constexpr int TALLEST_TEXT = 10000;
 constexpr qreal CORNER_RADIUS = 8.0;
+// Sizes above are for a monitor at 100 % scale. Qt usually scales for the
+// monitor itself and reports 96 here; where its scaling is turned off (Windows)
+// the real DPI comes through and the chip is scaled by hand.
+constexpr qreal UNSCALED_DPI = 96.0;
 // No blur behind windows on GNOME, so the background is a dark, mostly opaque
 // tint that keeps the text readable over anything.
 const QColor BACKGROUND_COLOR{24, 24, 28, 225};
@@ -40,17 +44,17 @@ ChipWindow::ChipWindow()
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_ShowWithoutActivating);
     setAttribute(Qt::WA_TransparentForMouseEvents);
-    QFont readable = font();
-    readable.setPixelSize(FONT_PIXEL_SIZE);
-    setFont(readable);
+    scaleFor(*QGuiApplication::primaryScreen());
 }
 
 void ChipWindow::showTranslation(const QString& translation, const Rect& textBlock) {
     translation_ = translation;
     textBlock_ = textBlock;
+    const QScreen& screen = screenAround(textBlock);
+    scaleFor(screen);
     const QSize size = sizeFor(translation);
     const auto placed = placeChip(textBlock, Size{.width = size.width(), .height = size.height()},
-                                  screenAround(textBlock));
+                                  toRect(screen.geometry()));
     setGeometry(placed.x, placed.y, placed.width, placed.height);
     update();
     show();
@@ -60,27 +64,39 @@ void ChipWindow::paintEvent(QPaintEvent* /*event*/) {
     QPainter painter{this};
     painter.setRenderHint(QPainter::Antialiasing);
     QPainterPath background;
-    background.addRoundedRect(QRectF{rect()}, CORNER_RADIUS, CORNER_RADIUS);
+    const qreal radius = CORNER_RADIUS * scale_;
+    background.addRoundedRect(QRectF{rect()}, radius, radius);
     painter.fillPath(background, BACKGROUND_COLOR);
     painter.setPen(TEXT_COLOR);
-    painter.drawText(rect().adjusted(PADDING, PADDING, -PADDING, -PADDING), TEXT_FLAGS,
+    const int padding = scaled(PADDING);
+    painter.drawText(rect().adjusted(padding, padding, -padding, -padding), TEXT_FLAGS,
                      translation_);
 }
 
-QSize ChipWindow::sizeFor(const QString& translation) const {
-    const int textWidth = std::clamp(textBlock_.width, MINIMUM_TEXT_WIDTH, MAXIMUM_TEXT_WIDTH);
-    const QRect text = QFontMetrics{font()}.boundingRect(QRect{0, 0, textWidth, TALLEST_TEXT},
-                                                         TEXT_FLAGS, translation);
-    return QSize{text.width() + (2 * PADDING), text.height() + (2 * PADDING)};
+void ChipWindow::scaleFor(const QScreen& screen) {
+    scale_ = std::max(1.0, screen.logicalDotsPerInch() / UNSCALED_DPI);
+    QFont readable = font();
+    readable.setPixelSize(scaled(FONT_PIXEL_SIZE));
+    setFont(readable);
 }
 
-Rect ChipWindow::screenAround(const Rect& textBlock) {
+int ChipWindow::scaled(int pixels) const {
+    return qRound(pixels * scale_);
+}
+
+QSize ChipWindow::sizeFor(const QString& translation) const {
+    const int textWidth =
+        std::clamp(textBlock_.width, scaled(MINIMUM_TEXT_WIDTH), scaled(MAXIMUM_TEXT_WIDTH));
+    const QRect text = QFontMetrics{font()}.boundingRect(QRect{0, 0, textWidth, TALLEST_TEXT},
+                                                         TEXT_FLAGS, translation);
+    const int padding = scaled(PADDING);
+    return QSize{text.width() + (2 * padding), text.height() + (2 * padding)};
+}
+
+const QScreen& ChipWindow::screenAround(const Rect& textBlock) {
     const QPoint center{textBlock.x + (textBlock.width / 2), textBlock.y + (textBlock.height / 2)};
     const QScreen* screen = QGuiApplication::screenAt(center);
-    if (screen == nullptr) {
-        screen = QGuiApplication::primaryScreen();
-    }
-    return toRect(screen->geometry());
+    return screen != nullptr ? *screen : *QGuiApplication::primaryScreen();
 }
 
 }  // namespace screenlingo::ui

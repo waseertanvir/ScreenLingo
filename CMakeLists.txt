@@ -18,13 +18,28 @@ find_package(Leptonica CONFIG REQUIRED)
 find_package(Tesseract CONFIG REQUIRED)
 find_package(unofficial-cld3 CONFIG REQUIRED)
 find_package(unofficial-bergamot-translator CONFIG REQUIRED)
-find_package(Qt6 CONFIG REQUIRED COMPONENTS Core DBus Gui Widgets)
 
-# PipeWire and the X11 libraries belong to the running desktop, so they come
-# from the system rather than vcpkg.
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(PipeWire REQUIRED IMPORTED_TARGET libpipewire-0.3)
-pkg_check_modules(Xcb REQUIRED IMPORTED_TARGET xcb xcb-randr)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  find_package(Qt6 CONFIG REQUIRED COMPONENTS Core DBus Gui Widgets)
+  # PipeWire and the X11 libraries belong to the running desktop, so they come
+  # from the system rather than vcpkg.
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(PipeWire REQUIRED IMPORTED_TARGET libpipewire-0.3)
+  pkg_check_modules(Xcb REQUIRED IMPORTED_TARGET xcb xcb-randr)
+elseif(WIN32)
+  find_package(Qt6 CONFIG REQUIRED COMPONENTS Core Gui Widgets)
+  # Windows finds DLLs next to the executable, so the translation DLL goes
+  # where every executable, tests included, can load it. vcpkg copies its own
+  # DLLs and the Qt plugins there after each link.
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+  # Windows 10 1703 or newer, for per-monitor DPI awareness v2.
+  add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+                          _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+  # Marian's headers produce more sections than an object file holds by default.
+  add_compile_options(/bigobj)
+else()
+  message(FATAL_ERROR "Only Linux and Windows are supported so far.")
+endif()
 
 add_subdirectory(src)
 

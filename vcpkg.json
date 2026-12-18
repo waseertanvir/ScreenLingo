@@ -7,24 +7,40 @@
     "cld3",
     {
       "name": "dbus",
-      "default-features": false
+      "default-features": false,
+      "platform": "linux"
     },
     "leptonica",
     {
       "name": "qtbase",
       "default-features": false,
       "features": [
-        "dbus",
-        "fontconfig",
+        {
+          "name": "dbus",
+          "platform": "linux"
+        },
+        {
+          "name": "fontconfig",
+          "platform": "linux"
+        },
         "freetype",
         "gui",
         "harfbuzz",
         "png",
         "thread",
         "widgets",
-        "xcb",
-        "xcb-xlib",
-        "xkbcommon-x11"
+        {
+          "name": "xcb",
+          "platform": "linux"
+        },
+        {
+          "name": "xcb-xlib",
+          "platform": "linux"
+        },
+        {
+          "name": "xkbcommon-x11",
+          "platform": "linux"
+        }
       ]
     },
     "tesseract"

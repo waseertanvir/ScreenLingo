@@ -91,7 +91,7 @@ detector is always included.
 | Translation | Firefox Translations models from Mozilla's Remote Settings, the versions Firefox desktop release uses | 56 languages into English, 1.8 GB in all, 20–70 MB each |
 
 Without `MODELS_DIR` the models go to `~/.local/share/screenlingo/models`
-(Linux), which is also where the programs look by default. Running the script
+(Linux) or `%LOCALAPPDATA%\ScreenLingo\models` (Windows), which is also where the programs look by default. Running the script
 again only downloads files that are missing or fail their checksum.
 
 `models/models.lock.json` pins every file's URL, size and SHA-256. Mozilla's
@@ -232,6 +232,64 @@ one scan of the whole monitor takes about 17 s and the process peaks around
 changed, and has no tray icon yet; stop it with Ctrl+C. Scanning only the
 active window, scanning only after changes, and caching are the next steps.
 
+## Proof of concept on Windows
+
+The same overlay runs on Windows 10 (1703 or newer) and Windows 11. The
+Windows code is in `src/platform/windows`:
+
+- **Capture.** GDI copies the needed part of the composed desktop
+  (`BitBlt`). No permission dialog is needed, so `--state` is unused.
+- **Active window.** The foreground window's client area
+  (`GetForegroundWindow`); its application ID is the executable's name.
+- **Pointer.** `GetCursorPos`.
+- **Scaling.** The process is per-monitor DPI aware and Qt's own scaling is
+  turned off, so window bounds, the pointer, captured pixels and chips all use
+  physical pixels, even across monitors with different scale factors. Chips
+  scale their text by the monitor's DPI instead.
+- **Memory.** Unhandled crashes end the process before Windows Error
+  Reporting can write a dump, and the process's access list lets other
+  processes only see, wait for and end it, not read its memory
+  (administrators with the debug privilege still can).
+- **Paths.** Models in `%LOCALAPPDATA%\ScreenLingo\models`, which
+  `scripts/setup_models.cmake` also uses by default.
+
+### Building on Windows
+
+Install Visual Studio 2022 (or its Build Tools) with the "Desktop development
+with C++" workload, which brings MSVC, CMake and Ninja, and Git. Then, in an
+**x64 Native Tools Command Prompt for VS 2022**:
+
+```bat
+git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
+git -C C:\vcpkg checkout 2026.10.16
+C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+set VCPKG_ROOT=C:\vcpkg
+
+cd ScreenLingo
+cmake --preset windows-release
+cmake --build --preset windows-release
+cmake "-DONLY=Latin;de;fr;es" -P scripts/setup_models.cmake
+```
+
+The first configure builds every dependency, Qt and Marian included, and
+takes a while (roughly an hour). Only release libraries are built: Marian is
+release-only, and MSVC cannot mix debug and release runtimes in one program,
+so there is no Windows debug preset. Keep the checkout path short (for
+example `C:\src\ScreenLingo`) to stay clear of Windows' path length limit.
+
+Executables, the translation DLL and the copied Qt and vcpkg DLLs all land in
+`build\windows-release\bin`:
+
+```bat
+build\windows-release\bin\screenlingo-cli.exe --screen --delay 3   & rem one scan, printed
+build\windows-release\bin\screenlingo.exe                          & rem live overlay
+ctest --preset windows-release
+```
+
+Stop the overlay with Ctrl+C in its console window. If MSVC reports a warning
+that stops the build, `-DSCREENLINGO_WARNINGS_AS_ERRORS=OFF` on the configure
+command lets it through; please report it so it can be fixed.
+
 ## Building, testing and linting
 
 | Preset | What it does |
@@ -239,6 +297,7 @@ active window, scanning only after changes, and caching are the next steps.
 | `debug` | Debug build with AddressSanitizer and UndefinedBehaviorSanitizer |
 | `release` | Optimized build |
 | `lint` | Debug build where clang-tidy checks every file and fails on any finding |
+| `windows-release` | Optimized MSVC build on Windows (see above) |
 
 ```sh
 cmake --preset debug && cmake --build --preset debug && ctest --preset debug

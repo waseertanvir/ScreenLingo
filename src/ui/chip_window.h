@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QScreen>
 #include <QString>
 #include <QWidget>
 
@@ -22,11 +23,14 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    void scaleFor(const QScreen& screen);
+    [[nodiscard]] int scaled(int pixels) const;
     [[nodiscard]] QSize sizeFor(const QString& translation) const;
-    [[nodiscard]] static Rect screenAround(const Rect& textBlock);
+    [[nodiscard]] static const QScreen& screenAround(const Rect& textBlock);
 
     QString translation_;
     Rect textBlock_;
+    qreal scale_ = 1.0;
 };
 
 }  // namespace screenlingo::ui

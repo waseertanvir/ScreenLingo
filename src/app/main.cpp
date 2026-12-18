@@ -17,6 +17,15 @@ namespace {
 constexpr int FAILURE = 1;
 constexpr int DEFAULT_INTERVAL_MILLISECONDS = 2000;
 
+// Through UTF-16, which every platform's paths convert to without loss.
+QString pathToQString(const std::filesystem::path& path) {
+    return QString::fromStdU16String(path.u16string());
+}
+
+std::filesystem::path qStringToPath(const QString& text) {
+    return std::filesystem::path{text.toStdU16String()};
+}
+
 struct AppOptions {
     EngineSettings engines;
     std::filesystem::path stateDirectory;
@@ -25,10 +34,9 @@ struct AppOptions {
 
 AppOptions parseOptions(const QApplication& application) {
     const QCommandLineOption models{"models", "Model directory.", "dir",
-                                    QString::fromStdString(platform::defaultModelDirectory())};
+                                    pathToQString(platform::defaultModelDirectory())};
     const QCommandLineOption state{"state", "Where to keep the screen-sharing permission token.",
-                                   "dir",
-                                   QString::fromStdString(platform::defaultStateDirectory())};
+                                   "dir", pathToQString(platform::defaultStateDirectory())};
     const QCommandLineOption target{"target", "Language to translate into.", "lang",
                                     QString::fromStdString(platform::systemLanguage())};
     const QCommandLineOption interval{"interval", "Milliseconds between scans.", "ms",
@@ -39,9 +47,9 @@ AppOptions parseOptions(const QApplication& application) {
     parser.addOptions({models, state, target, interval});
     parser.process(application);
     return AppOptions{
-        .engines = {.modelDirectory = parser.value(models).toStdString(),
+        .engines = {.modelDirectory = qStringToPath(parser.value(models)),
                     .translation = {.targetLanguage = parser.value(target).toStdString()}},
-        .stateDirectory = parser.value(state).toStdString(),
+        .stateDirectory = qStringToPath(parser.value(state)),
         .interval = std::chrono::milliseconds{parser.value(interval).toInt()}};
 }
 
@@ -63,11 +71,7 @@ int run(const QApplication& application) {
 int main(int argc, char* argv[]) {
     using namespace screenlingo;
     platform::disableCoreDumps();
-    // Chips must sit at exact screen positions, which Wayland does not allow
-    // applications to choose; through XWayland they can.
-    if (platform::isWaylandSession() && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
-        qputenv("QT_QPA_PLATFORM", "xcb");
-    }
+    platform::prepareOverlayPlatform();
     const QApplication application{argc, argv};
     QApplication::setApplicationName(QStringLiteral("ScreenLingo"));
     QApplication::setQuitOnLastWindowClosed(false);

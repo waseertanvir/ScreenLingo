@@ -1,5 +1,7 @@
 #include "platform/desktop_session.h"
 
+#include <QtGlobal>
+
 #include <cstdlib>
 #include <string_view>
 
@@ -47,11 +49,19 @@ DesktopSession openX11Session() {
                           .capture = std::make_unique<x11::ScreenCaptureImpl>()};
 }
 
-}  // namespace
-
 bool isWaylandSession() {
     const char* type = std::getenv("XDG_SESSION_TYPE");  // NOLINT(concurrency-mt-unsafe)
     return type != nullptr && std::string_view{type} == "wayland";
+}
+
+}  // namespace
+
+// Wayland does not let applications choose where their windows go; through
+// XWayland they can.
+void prepareOverlayPlatform() {
+    if (isWaylandSession() && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "xcb");
+    }
 }
 
 DesktopSession openDesktopSession(const std::filesystem::path& stateDirectory) {
