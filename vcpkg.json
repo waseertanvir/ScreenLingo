@@ -43,6 +43,15 @@
         }
       ]
     },
+    {
+      "name": "qtbase",
+      "host": true,
+      "default-features": false,
+      "features": [
+        "gui",
+        "widgets"
+      ]
+    },
     "tesseract"
   ],
   "features": {

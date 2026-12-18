@@ -64,6 +64,29 @@
         "VCPKG_TARGET_TRIPLET": "x64-windows-release",
         "VCPKG_HOST_TRIPLET": "x64-windows-release"
       }
+    },
+    {
+      "name": "mingw-release",
+      "displayName": "Windows release cross-built on Linux with MinGW-w64",
+      "inherits": "base",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "environment": {
+        "WINEDEBUG": "-all",
+        "WINEPATH": "${sourceDir}/build/mingw-release/bin;${sourceDir}/build/vcpkg_installed/x64-mingw-dynamic-release/bin;/usr/lib/gcc/x86_64-w64-mingw32/13-posix;/usr/x86_64-w64-mingw32/lib",
+        "WINEPREFIX": "${sourceDir}/build/wine-prefix"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-dynamic-release",
+        "VCPKG_HOST_TRIPLET": "x64-linux",
+        "VCPKG_TARGET_ARCHITECTURE": "x64",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/toolchains/mingw.cmake",
+        "CMAKE_CROSSCOMPILING_EMULATOR": "wine"
+      }
     }
   ],
   "buildPresets": [
@@ -82,6 +105,10 @@
     {
       "name": "windows-release",
       "configurePreset": "windows-release"
+    },
+    {
+      "name": "mingw-release",
+      "configurePreset": "mingw-release"
     }
   ],
   "testPresets": [
@@ -102,6 +129,13 @@
     {
       "name": "windows-release",
       "configurePreset": "windows-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "mingw-release",
+      "configurePreset": "mingw-release",
       "output": {
         "outputOnFailure": true
       }

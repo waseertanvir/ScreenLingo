@@ -9,6 +9,10 @@ vcpkg_from_github(
         fix-msvc-training-tools.patch # tesseract-ocr/tesseract#4590
 )
 
+# MinGW's import libraries are lowercase, and a Linux file system minds case.
+vcpkg_replace_string("${SOURCE_PATH}/CMakeLists.txt"
+    "set(LIB_Ws2_32 Ws2_32)" "set(LIB_Ws2_32 ws2_32)")
+
 vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
     FEATURES
         training-tools  BUILD_TRAINING_TOOLS

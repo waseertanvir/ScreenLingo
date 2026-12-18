@@ -1,8 +1,9 @@
 #include "platform/process_hardening.h"
 
+#include <windows.h>
+
 #include <aclapi.h>
 #include <sddl.h>
-#include <windows.h>
 
 namespace screenlingo::platform {
 

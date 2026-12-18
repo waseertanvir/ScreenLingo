@@ -14,7 +14,7 @@ if(NOT TARGET unofficial::bergamot-translator::bergamot-translator)
     set(_bergamot_libraries)
     # Ordered so each library comes before the ones it uses.
     foreach(_library IN ITEMS bergamot-translator marian ssplit sentencepiece_train sentencepiece intgemm onnx-sgemm pcre2-8)
-        if(WIN32)
+        if(MSVC)
             file(GLOB _found "${_bergamot_prefix}/lib/bergamot/${_library}.lib"
                              "${_bergamot_prefix}/lib/bergamot/${_library}-static.lib")
             list(APPEND _bergamot_libraries ${_found})

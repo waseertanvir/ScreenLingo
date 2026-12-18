@@ -61,7 +61,7 @@ if(WIN32)
     platform/windows/data_directory.cpp
     platform/windows/process_hardening.cpp
     platform/windows/system_language.cpp)
-  target_link_libraries(screenlingo_platform PRIVATE advapi32 ole32 shell32)
+  target_link_libraries(screenlingo_platform PRIVATE advapi32 ole32 shell32 uuid)
 else()
   add_library(screenlingo_platform STATIC
     platform/linux/data_directory.cpp

@@ -1,7 +1,9 @@
 #include "platform/desktop_session.h"
 
-#include <QtGlobal>
 #include <windows.h>
+
+#include <QByteArray>
+#include <QtGlobal>
 
 #include "platform/windows/pointer_tracker_impl.h"
 #include "platform/windows/screen_capture_impl.h"

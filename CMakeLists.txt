@@ -36,7 +36,11 @@ elseif(WIN32)
   add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
                           _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   # Marian's headers produce more sections than an object file holds by default.
-  add_compile_options(/bigobj)
+  if(MSVC)
+    add_compile_options(/bigobj)
+  else()
+    add_compile_options(-Wa,-mbig-obj)
+  endif()
 else()
   message(FATAL_ERROR "Only Linux and Windows are supported so far.")
 endif()

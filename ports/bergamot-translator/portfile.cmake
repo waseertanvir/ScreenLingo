@@ -46,7 +46,69 @@ vcpkg_replace_string("${MARIAN}/src/CMakeLists.txt"
     "add_custom_command(OUTPUT \${CMAKE_CURRENT_SOURCE_DIR}/common/git_revision.h"
     "add_custom_command(OUTPUT \${CMAKE_CURRENT_BINARY_DIR}/unused_git_revision.h")
 
+# ssplit downloads PCRE2 while building unless its sources are already in
+# place. Fetching it here verifies it and keeps the build itself offline.
+vcpkg_download_distfile(PCRE2_ARCHIVE
+    URLS "https://github.com/PhilipHazel/pcre2/releases/download/pcre2-10.39/pcre2-10.39.tar.gz"
+    FILENAME "pcre2-10.39.tar.gz"
+    SHA512 fe17ea0191a91d4e4fe88a44a07883db594941376a6e38556e03ff3b594820596fd3e43be2d73b700ca68cd0c44e38c33cc891a57b8ed65e34cd832196bc09b2
+)
+set(SSPLIT "${SOURCE_PATH}/3rd_party/ssplit-cpp")
+set(PCRE2 "${SSPLIT}/src/3rd-party/pcre2-10.39")
+file(REMOVE_RECURSE "${PCRE2}")
+file(ARCHIVE_EXTRACT INPUT "${PCRE2_ARCHIVE}" DESTINATION "${SSPLIT}/src/3rd-party")
+
+# Only the libraries are needed; the command-line demo would only slow the build.
+vcpkg_replace_string("${SOURCE_PATH}/CMakeLists.txt" "add_subdirectory(app)" "")
+
 if(VCPKG_TARGET_IS_WINDOWS)
+    # PCRE2 is linked statically, which its header must know before it is included.
+    vcpkg_replace_string("${SSPLIT}/src/ssplit/regex.h"
+        "#define PCRE2_CODE_UNIT_WIDTH 8" "#define PCRE2_STATIC\n#define PCRE2_CODE_UNIT_WIDTH 8")
+    # Aligned allocation is a Windows question, not an MSVC one; only the
+    # header that defines _HAS_EXCEPTIONS is MSVC's own.
+    set(ALIGNED "${SOURCE_PATH}/src/translator/aligned.h")
+    vcpkg_replace_string("${ALIGNED}" "#ifdef _MSC_VER\n" "#ifdef _WIN32\n")
+    vcpkg_replace_string("${ALIGNED}" "#include <vcruntime.h>\n"
+        "#  ifdef _MSC_VER\n#include <vcruntime.h>\n#  endif\n")
+endif()
+
+# A template-id as constructor name is ill-formed in C++20, which GCC 13 rejects
+# in ScreenLingo's own (C++20) code including this header.
+set(SPDLOG_REGISTRY "${MARIAN}/src/3rd_party/spdlog/details/registry.h")
+vcpkg_replace_string("${SPDLOG_REGISTRY}" "    registry_t<Mutex>() {}" "    registry_t() {}")
+vcpkg_replace_string("${SPDLOG_REGISTRY}"
+    "    registry_t<Mutex>(const registry_t<Mutex>&) = delete;"
+    "    registry_t(const registry_t<Mutex>&) = delete;")
+
+if(VCPKG_TARGET_IS_MINGW)
+    # PCRE2 is a separate CMake run, which would otherwise build it with the
+    # Linux host compiler.
+    vcpkg_replace_string("${SSPLIT}/cmake/FindPCRE2.cmake"
+        "-DCMAKE_TOOLCHAIN_FILE=\${CMAKE_TOOLCHAIN_FILE}"
+        "-DCMAKE_TOOLCHAIN_FILE=${SCRIPTS}/toolchains/mingw.cmake -DVCPKG_TARGET_ARCHITECTURE=${VCPKG_TARGET_ARCHITECTURE}")
+    # Marian and intgemm treat warnings as errors, and MinGW warns about things
+    # that are fine at run time (e.g. strftime's %F, which the UCRT supports).
+    vcpkg_replace_string("${MARIAN}/CMakeLists.txt" "-Wall; -Werror;" "-Wall;")
+    vcpkg_replace_string("${MARIAN}/src/3rd_party/intgemm/CMakeLists.txt"
+        "-pedantic -Werror" "-pedantic")
+    # Windows' file system ignores case; the MinGW headers on Linux are lowercase.
+    foreach(source IN ITEMS
+            src/3rd_party/ExceptionWithCallStack.cpp
+            src/3rd_party/spdlog/include/spdlog/sinks/msvc_sink.h
+            src/3rd_party/spdlog/sinks/msvc_sink.h
+            src/3rd_party/pathie-cpp/src/temp.cpp
+            src/3rd_party/pathie-cpp/src/entry_iterator.cpp
+            src/command/marian_decoder.cpp)
+        file(READ "${MARIAN}/${source}" contents)
+        string(REGEX REPLACE "include ([<\"])Windows\\.h" "include \\1windows.h" contents "${contents}")
+        string(REGEX REPLACE "include ([<\"])WinBase\\.h" "include \\1winbase.h" contents "${contents}")
+        string(REGEX REPLACE "include ([<\"])DbgHelp\\.h" "include \\1dbghelp.h" contents "${contents}")
+        file(WRITE "${MARIAN}/${source}" "${contents}")
+    endforeach()
+endif()
+
+if(VCPKG_TARGET_IS_WINDOWS AND NOT VCPKG_TARGET_IS_MINGW)
     # Marian, bergamot and SentencePiece force the static C runtime (/MT) and
     # link-time code generation. ScreenLingo and every other vcpkg library use
     # the DLL runtime (/MD), and a library mixing the two will not link.
@@ -62,13 +124,9 @@ if(VCPKG_TARGET_IS_WINDOWS)
     endforeach()
     vcpkg_replace_string("${MARIAN}/src/3rd_party/sentencepiece/CMakeLists.txt"
         "string(REPLACE \"/MD\" \"/MT\"" "string(REPLACE \"/MD\" \"/MD\"")
-    # ssplit links PCRE2 statically, expecting the library to be called
-    # pcre2-8.lib, and its sources must say so before including pcre2.h.
-    set(SSPLIT "${SOURCE_PATH}/3rd_party/ssplit-cpp")
-    vcpkg_replace_string("${SSPLIT}/src/3rd-party/pcre2-10.39/CMakeLists.txt"
+    # ssplit expects the static library under the name other compilers give it.
+    vcpkg_replace_string("${PCRE2}/CMakeLists.txt"
         "PROPERTIES OUTPUT_NAME pcre2-8-static" "PROPERTIES OUTPUT_NAME pcre2-8")
-    vcpkg_replace_string("${SSPLIT}/src/ssplit/regex.h"
-        "#define PCRE2_CODE_UNIT_WIDTH 8" "#define PCRE2_STATIC\n#define PCRE2_CODE_UNIT_WIDTH 8")
 endif()
 
 # The bundled PCRE2 is configured by a nested CMake run that does not see

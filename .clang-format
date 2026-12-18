@@ -11,6 +11,9 @@ AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 IncludeBlocks: Regroup
 IncludeCategories:
+  # Other Windows headers rely on what <windows.h> declares, so it comes first.
+  - Regex: '^<windows\.h>$'
+    Priority: 1
   # Library and system headers with a directory, e.g. <tesseract/baseapi.h>, <sys/prctl.h>.
   - Regex: '^<.+/.+>$'
     Priority: 2

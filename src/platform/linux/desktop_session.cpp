@@ -1,5 +1,6 @@
 #include "platform/desktop_session.h"
 
+#include <QByteArray>
 #include <QtGlobal>
 
 #include <cstdlib>

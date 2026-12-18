@@ -31,4 +31,10 @@ target_link_libraries(screenlingo_tests PRIVATE
   GTest::gtest GTest::gtest_main)
 screenlingo_enable_warnings(screenlingo_tests)
 
-gtest_discover_tests(screenlingo_tests)
+# A cross-built test binary runs through an emulator (Wine), which is only
+# guaranteed to be set up when the tests run, not while building.
+if(CMAKE_CROSSCOMPILING)
+  gtest_discover_tests(screenlingo_tests DISCOVERY_MODE PRE_TEST)
+else()
+  gtest_discover_tests(screenlingo_tests)
+endif()

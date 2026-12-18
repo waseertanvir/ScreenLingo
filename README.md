@@ -290,6 +290,31 @@ Stop the overlay with Ctrl+C in its console window. If MSVC reports a warning
 that stops the build, `-DSCREENLINGO_WARNINGS_AS_ERRORS=OFF` on the configure
 command lets it through; please report it so it can be fixed.
 
+### Cross-building for Windows on Linux
+
+Without Visual Studio, the Windows version can be built on Ubuntu with
+MinGW-w64 and tested under Wine:
+
+```sh
+sudo apt install -y g++-mingw-w64-x86-64-posix wine64
+cmake --preset mingw-release && cmake --build --preset mingw-release
+ctest --preset mingw-release              # runs the tests under Wine
+scripts/package_windows.sh "Latin;de;fr;es"
+```
+
+`scripts/package_windows.sh` collects the executables, every DLL they need,
+Qt's Windows plugin and the GCC runtime, plus the named models, into
+`build/package/ScreenLingo-windows.zip`. Unzipped anywhere, `screenlingo.exe`
+runs as is: a `models` folder next to the executable takes precedence over
+`%LOCALAPPDATA%\ScreenLingo\models`.
+
+To make bergamot and its dependencies build with MinGW, the overlay ports
+lowercase Windows header and library names (Linux file systems are
+case-sensitive), build PCRE2 with the cross compiler instead of the host one,
+and drop `-Werror` from Marian. `triplets/x64-mingw-dynamic-release.cmake`
+turns off Qt's WebAssembly deployment tool, which a cross build cannot get
+from the host tools.
+
 ## Building, testing and linting
 
 | Preset | What it does |
@@ -298,6 +323,7 @@ command lets it through; please report it so it can be fixed.
 | `release` | Optimized build |
 | `lint` | Debug build where clang-tidy checks every file and fails on any finding |
 | `windows-release` | Optimized MSVC build on Windows (see above) |
+| `mingw-release` | Windows build cross-compiled on Linux with MinGW-w64; tests run under Wine |
 
 ```sh
 cmake --preset debug && cmake --build --preset debug && ctest --preset debug
