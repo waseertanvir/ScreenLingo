@@ -31,6 +31,7 @@ checked against a SHA-256 checksum stored in the repository
   extension with `scripts/install_gnome_extension.sh`, then log out and back in.
 - **Windows** 10 and 11. Can be built natively with Visual Studio or
   cross-compiled on Linux with MinGW-w64.
+- **macOS** is in progress and coming soon.
 
 ## Quick start (Linux)
 
