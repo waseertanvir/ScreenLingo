@@ -21,7 +21,9 @@ under it.
 
 Everything runs on your machine. Screenshots and recognized text stay in
 memory and are never written to disk. The only network access is the
-one-time model download, and every file is checked against a pinned SHA-256.
+one-time download of the OCR and translation models. Each model file is
+checked against a SHA-256 checksum stored in the repository
+(`models/models.lock.json`), so a corrupted or tampered download is rejected.
 
 ## Platforms
 
